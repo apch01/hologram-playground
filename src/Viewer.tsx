@@ -5,8 +5,7 @@ import {
   Orbit,
   Sun,
   Palette,
-  Plus,
-  Minus,
+  EyeOff,
   X,
   Info,
   ChevronLeft,
@@ -15,11 +14,11 @@ import {
   Check,
 } from "lucide-react";
 import { Fullscreen } from "./main";
-import { SoundButton } from "./SoundButton";
 import { unlockSound, playSound } from "./sound";
 import { collection, defaultLight, exhibit, finishes } from "./exhibit";
 import "./player.css";
 import "./viewer.css";
+import { saved } from "./settings";
 
 const scenes = [
   ["White", "#ffffff"],
@@ -33,15 +32,25 @@ const lights = [
   ["x", "X · Left / right", -12, 12],
   ["y", "Y · Height", 1, 16],
   ["z", "Z · Back / front", -12, 12],
+  ["blur", "Shadow blur", 0, 24],
   ["power", "Brightness", 0, 7],
 ] as const;
 
 export default function Viewer({ home }: { home: () => void }) {
+  const [hidden, hide] = useState(false);
+  const [color, pick] = useState("#b4d9ff");
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<ReturnType<typeof exhibit> | null>(null);
   const [index, select] = useState(0),
     [stage, setStage] = useState(0),
     [finish, setFinish] = useState(0);
+  const custom = stage === scenes.length;
+  const dark = custom
+    ? parseInt(color.slice(1, 3), 16) * 0.299 +
+        parseInt(color.slice(3, 5), 16) * 0.587 +
+        parseInt(color.slice(5), 16) * 0.114 <
+      145
+    : stage >= 3;
   const [panel, open] = useState(""),
     [light, move] = useState(defaultLight),
     [spin, setSpin] = useState(false);
@@ -51,6 +60,7 @@ export default function Viewer({ home }: { home: () => void }) {
   const kiosk = new URLSearchParams(location.search).get("kiosk") === "1";
   const last = useRef(Date.now());
   function reset() {
+    hide(false);
     setSpin(false);
     open("");
     move(defaultLight);
@@ -59,10 +69,15 @@ export default function Viewer({ home }: { home: () => void }) {
     engine.current?.reset();
   }
   useEffect(() => {
-    const view = exhibit(canvas.current!, () => setSpin(false));
+    const view = exhibit(
+      canvas.current!,
+      () => setSpin(false),
+      () => hide(false),
+    );
     engine.current = view;
+    const autoReturn = saved().autoReturn;
     const timer = setInterval(() => {
-      if (Date.now() - last.current > 60000) {
+      if (autoReturn && Date.now() - last.current > 60000) {
         last.current = Date.now();
         if (kiosk) reset();
         else home();
@@ -105,7 +120,7 @@ export default function Viewer({ home }: { home: () => void }) {
   };
   return (
     <div
-      className={"studio viewer" + (stage >= 3 ? " dark" : "")}
+      className={"studio viewer" + (dark ? " dark" : "")}
       onPointerDownCapture={() => {
         interaction();
         unlockSound();
@@ -116,10 +131,16 @@ export default function Viewer({ home }: { home: () => void }) {
       onWheelCapture={interaction}
       onKeyDown={(e) => {
         interaction();
-        if (e.key === "Escape") open("");
+        if (e.key === "Escape") {
+          open("");
+          hide(false);
+        }
       }}
     >
-      <div className="stage" style={{ background: scenes[stage][1] }}>
+      <div
+        className={hidden ? "stage clean" : "stage"}
+        style={{ background: custom ? color : scenes[stage][1] }}
+      >
         <canvas
           ref={canvas}
           aria-label={item.name + " interactive 3D model"}
@@ -162,7 +183,6 @@ export default function Viewer({ home }: { home: () => void }) {
               <House />
             </button>
           )}
-          <SoundButton />
           <button
             className="scene-action"
             aria-expanded={panel === "Lighting"}
@@ -187,14 +207,17 @@ export default function Viewer({ home }: { home: () => void }) {
             <Orbit />
             Spin
           </button>
-          <button title="Zoom in" onClick={() => engine.current?.zoom(0.78)}>
-            <Plus />
-          </button>
           <button
-            title="Zoom out"
-            onClick={() => engine.current?.zoom(1 / 0.78)}
+            className="scene-action"
+            disabled={!!loading}
+            title="Hide UI · Tap once to restore"
+            onClick={() => {
+              open("");
+              hide(true);
+            }}
           >
-            <Minus />
+            <EyeOff />
+            Hide UI
           </button>
           <button title="About model" onClick={() => toggle("About")}>
             <Info />
@@ -266,6 +289,20 @@ export default function Viewer({ home }: { home: () => void }) {
                     </button>
                   ))}
                 </div>
+                <label className="color-choice">
+                  Custom color
+                  <input
+                    type="color"
+                    aria-label="Custom background color"
+                    value={color}
+                    onClick={() => setStage(scenes.length)}
+                    onChange={(e) => {
+                      pick(e.target.value);
+                      setStage(scenes.length);
+                    }}
+                  />
+                  <output>{color.toUpperCase()}</output>
+                </label>
                 <h3>Finish</h3>
                 <div className="finishes">
                   {finishes.map((name, i) => (
@@ -286,7 +323,8 @@ export default function Viewer({ home }: { home: () => void }) {
                 <p>{item.note}</p>
                 <p>
                   Drag with two fingers to pan. Double-tap a detail to zoom in,
-                  then double-tap to return.
+                  then double-tap to return. Tap once to restore hidden
+                  controls.
                 </p>
                 <a href="/models/credits.txt" target="_blank" rel="noreferrer">
                   Sources and licenses

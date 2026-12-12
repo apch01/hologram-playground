@@ -7,6 +7,7 @@ import { soundEnabled, stopSounds } from "./sound";
 type Kind = "camera" | "mic";
 export function RobotPanel({ game }: { game: RefObject<Game | undefined> }) {
   const video = useRef<HTMLVideoElement>(null);
+  const [resume, setResume] = useState<(() => void) | null>(null);
   const [camera, setCamera] = useState("");
   const [mic, setMic] = useState("");
   const [error, setError] = useState("");
@@ -45,10 +46,13 @@ export function RobotPanel({ game }: { game: RefObject<Game | undefined> }) {
       return;
     }
     const state = game.current?.mimic;
-    if (!state) return;
+    if (!state) {
+      setError("Robot starting up. Tap again in a moment.");
+      return;
+    }
     const cam = kind === "camera";
     if (!cam && !soundEnabled()) {
-      setError("Turn sound on to use the mic.");
+      setError("Enable sound in Calibration to use the mic.");
       return;
     }
     const ctl = new AbortController();
@@ -63,7 +67,10 @@ export function RobotPanel({ game }: { game: RefObject<Game | undefined> }) {
       ctl.signal.addEventListener("abort", cleanup, { once: true });
     report("Waiting for permission…");
     try {
-      if (!navigator.mediaDevices?.getUserMedia) throw Error();
+      if (!navigator.mediaDevices?.getUserMedia)
+        return fail(
+          "Open the HTTPS link in Safari or Chrome to allow media access.",
+        );
       const ctx = cam ? undefined : new AudioContext();
       if (ctx) {
         stopSounds();
@@ -78,7 +85,7 @@ export function RobotPanel({ game }: { game: RefObject<Game | undefined> }) {
         cam
           ? {
               video: {
-                facingMode: "user",
+                facingMode: { ideal: "user" },
                 width: { ideal: 640 },
                 height: { ideal: 480 },
                 frameRate: { ideal: 24 },
@@ -105,18 +112,38 @@ export function RobotPanel({ game }: { game: RefObject<Game | undefined> }) {
         );
       if (cam) {
         const el = video.current!;
+        el.muted = true;
+        el.defaultMuted = true;
+        el.playsInline = true;
+        el.setAttribute("webkit-playsinline", "");
         el.srcObject = stream;
         cancel(() => {
+          setResume(null);
           el.srcObject = null;
         });
-        setCamera("Loading motion tracking…");
-        await el.play();
-        if (ctl.signal.aborted) return;
-        cancel(
-          track(el, state, setCamera, () =>
-            fail("Motion tracking unavailable. Tap to retry."),
-          ),
-        );
+        const startPreview = async (manual = false) => {
+          setResume(null);
+          try {
+            await el.play();
+          } catch {
+            if (ctl.signal.aborted) return;
+            if (manual)
+              return fail(
+                "Video playback blocked. Check browser settings and retry.",
+              );
+            setCamera("Tap Start preview to continue");
+            setResume(() => () => void startPreview(true));
+            return;
+          }
+          if (ctl.signal.aborted) return;
+          setCamera("Loading motion tracking…");
+          cancel(
+            track(el, state, setCamera, () =>
+              setCamera("Preview only · Stop and retry for motion tracking"),
+            ),
+          );
+        };
+        await startPreview();
       } else if (ctx) {
         await listen(ctx, stream, state, setMic, () =>
           fail("Voice playback unavailable. Tap to retry."),
@@ -126,7 +153,8 @@ export function RobotPanel({ game }: { game: RefObject<Game | undefined> }) {
       const label = cam ? "Camera" : "Microphone";
       fail(
         e instanceof DOMException && e.name === "NotAllowedError"
-          ? label + " blocked. Allow access in browser settings."
+          ? label +
+              " blocked. Allow access in site and phone settings, then retry."
           : label + " unavailable. Tap to retry.",
       );
     }
@@ -143,6 +171,7 @@ export function RobotPanel({ game }: { game: RefObject<Game | undefined> }) {
             <Camera />
             {camera ? "Stop camera" : "Mirror me"}
           </button>
+          {resume && <button onClick={resume}>Start preview</button>}
           <button aria-pressed={!!mic} onClick={() => toggle("mic")}>
             <Mic />
             {mic ? "Stop mic" : "Echo voice"}

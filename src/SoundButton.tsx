@@ -6,7 +6,6 @@ export function SoundButton() {
   const [on, setOn] = useState(soundEnabled);
   return (
     <button
-      className="icon"
       aria-label="Sound effects"
       aria-pressed={on}
       title={on ? "Mute sound effects" : "Enable sound effects"}
@@ -16,6 +15,7 @@ export function SoundButton() {
       }}
     >
       {on ? <Volume2 size={19} /> : <VolumeX size={19} />}
+      Sound · {on ? "On" : "Off"}
     </button>
   );
 }

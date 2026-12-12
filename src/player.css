@@ -83,19 +83,40 @@
 }
 .settings {
   width: 88%;
-  bottom: 15%;
+  bottom: 10%;
   display: grid;
   gap: 2cqw;
 }
+.preferences {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2cqw;
+}
+.preferences button {
+  font-size: 3.45cqw;
+  height: 10cqw;
+  padding: 0;
+}
+.preferences button[aria-pressed="true"] {
+  background: #6b48ce;
+  color: white;
+}
+.settings output {
+  text-align: right;
+}
 .settings label {
-  display: flex;
+  display: grid;
+  grid-template-columns: 31% 51% 18%;
+  text-align: left;
   align-items: center;
   justify-content: space-between;
   text-transform: capitalize;
   font-variant-numeric: tabular-nums;
 }
 .settings input {
-  width: 48%;
+  width: 100%;
+  margin: 0;
+  min-width: 0;
   accent-color: #8660ef;
 }
 .stage .warning {
@@ -200,6 +221,7 @@
   pointer-events: none;
 }
 .media-buttons {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   justify-content: center;

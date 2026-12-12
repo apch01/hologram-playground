@@ -36,18 +36,7 @@ import { RobotPanel } from "./RobotPanel";
 import { SoundButton } from "./SoundButton";
 import { unlockSound, playSound, stopSounds } from "./sound";
 
-const defaults = { black: false, brightness: 100, shadow: 100, depth: true };
-type Settings = typeof defaults;
-function saved() {
-  try {
-    return {
-      ...defaults,
-      ...JSON.parse(localStorage.luma || "{}"),
-    } as Settings;
-  } catch {
-    return defaults;
-  }
-}
+import { defaults, saved, type Settings } from "./settings";
 function Stage({
   factory,
   water,
@@ -227,16 +216,24 @@ export default function Player({
     }
   }, [score]);
   useEffect(() => {
-    if (!demo) return;
+    if (!demo || (!settings.autoReturn && demo.id !== "robot")) return;
     const id = setInterval(() => {
       const seconds = Math.ceil(60 - (Date.now() - last.current) / 1000);
+      if (!settings.autoReturn) {
+        // Keep the media privacy timeout even in a persistent installation.
+        if (seconds <= 0) {
+          renew((n) => n + 1);
+          last.current = Date.now();
+        }
+        return;
+      }
       if (seconds <= 0) {
         if (kiosk) restart(true);
         else home();
       } else warn(seconds <= 5 ? seconds : 0);
     }, 250);
     return () => clearInterval(id);
-  }, [controls, demo]);
+  }, [controls, demo, settings.autoReturn]);
   const fingers = useRef(new Set<number>());
   function input(e: PointerEvent<HTMLDivElement>, type: Input) {
     const el = e.currentTarget;
@@ -327,19 +324,30 @@ export default function Player({
             >
               {settings.black ? "White" : "Black"} background
             </button>
+            <div className="preferences">
+              <SoundButton />
+              <button
+                aria-pressed={settings.autoReturn}
+                onClick={() =>
+                  change({ ...settings, autoReturn: !settings.autoReturn })
+                }
+              >
+                Auto-return · {settings.autoReturn ? "On" : "Off"}
+              </button>
+            </div>
             {(["brightness", "shadow"] as const).map((k) => (
               <label key={k}>
                 {k}{" "}
                 <input
                   type="range"
-                  min={k === "brightness" ? 40 : 0}
+                  min="0"
                   max="180"
                   value={settings[k]}
                   onChange={(e) =>
                     change({ ...settings, [k]: Number(e.target.value) })
                   }
                 />
-                {settings[k]}%
+                <output>{settings[k]}%</output>
               </label>
             ))}
           </div>
@@ -357,7 +365,7 @@ export default function Player({
               <House />
             </button>
           )}
-          <SoundButton />
+
           {aquarium && (
             <button
               title="Water settings"

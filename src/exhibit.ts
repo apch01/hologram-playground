@@ -36,7 +36,7 @@ export const collection = [
     note: "Explore the curved panels and paint reflections. Model by Unity Fan, adapted by Eric Chadwick.",
   },
 ];
-export const defaultLight = { x: -4, y: 9, z: 6, power: 3.2 };
+export const defaultLight = { x: -4, y: 9, z: 6, power: 3.2, blur: 9 };
 export const finishes = ["Original", "Porcelain", "Bronze", "Wireframe"];
 export type Lighting = typeof defaultLight;
 
@@ -58,14 +58,18 @@ function release(root: T.Object3D) {
   }
 }
 
-export function exhibit(canvas: HTMLCanvasElement, stopSpin: () => void) {
+export function exhibit(
+  canvas: HTMLCanvasElement,
+  stopSpin: () => void,
+  showUI: () => void,
+) {
   const renderer = new T.WebGLRenderer({
     canvas,
     antialias: true,
     alpha: true,
   });
   renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = T.PCFSoftShadowMap;
+  renderer.shadowMap.type = T.VSMShadowMap;
   renderer.toneMapping = T.ACESFilmicToneMapping;
   const scene = new T.Scene();
   const camera = new T.PerspectiveCamera(35, 9 / 16, 0.035, 180);
@@ -91,7 +95,8 @@ export function exhibit(canvas: HTMLCanvasElement, stopSpin: () => void) {
   gen.dispose();
   const key = new T.DirectionalLight(0xfff5e8);
   key.castShadow = true;
-  key.shadow.mapSize.set(2048, 2048);
+  key.shadow.mapSize.set(1024, 1024);
+  key.shadow.blurSamples = 16;
   Object.assign(key.shadow.camera, {
     left: -8,
     right: 8,
@@ -114,6 +119,8 @@ export function exhibit(canvas: HTMLCanvasElement, stopSpin: () => void) {
     }),
   );
   floor.rotation.x = -Math.PI / 2;
+  // VSM also renders receivers into the shadow map. Keep the floor from shadowing itself.
+  floor.material.shadowSide = T.BackSide;
   floor.receiveShadow = true;
   const object = new T.Group();
   scene.add(floor, object, key, key.target, fill);
@@ -224,16 +231,20 @@ export function exhibit(canvas: HTMLCanvasElement, stopSpin: () => void) {
     controls.target.copy(hit.point);
     zoom(0.43);
   }
-  let tapped = 0,
+  let tapTimer = 0,
+    multi = false,
+    tapped = 0,
     startX = 0,
     startY = 0;
   canvas.onpointerdown = (e) => {
+    multi = !e.isPrimary;
     startX = e.clientX;
     startY = e.clientY;
     if (!e.isPrimary) tapped = 0;
   };
   canvas.onpointerup = (e) => {
     if (
+      multi ||
       !e.isPrimary ||
       Math.hypot(e.clientX - startX, e.clientY - startY) > 8
     ) {
@@ -242,9 +253,13 @@ export function exhibit(canvas: HTMLCanvasElement, stopSpin: () => void) {
     }
     const now = performance.now();
     if (tapped && now - tapped < 350) {
+      clearTimeout(tapTimer);
       inspect(e.clientX, e.clientY);
       tapped = 0;
-    } else tapped = now;
+    } else {
+      tapped = now;
+      tapTimer = window.setTimeout(showUI, 360);
+    }
   };
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
@@ -289,12 +304,14 @@ export function exhibit(canvas: HTMLCanvasElement, stopSpin: () => void) {
       dirty = true;
       light.set(l.x, l.y, l.z);
       key.intensity = l.power;
+      key.shadow.radius = l.blur;
       floor.material.opacity = Math.min(0.5, l.power * 0.085);
     },
     spin(on: boolean) {
       controls.autoRotate = on;
     },
     dispose() {
+      clearTimeout(tapTimer);
       disposed = true;
       renderer.setAnimationLoop(null);
       observer.disconnect();

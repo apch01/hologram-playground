@@ -17,7 +17,6 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
-import { SoundButton } from "./SoundButton";
 import { experiences, gallery, viewer } from "./registry";
 
 const Viewer = lazy(() => import("./Viewer"));
@@ -65,7 +64,6 @@ function Gallery() {
               <SlidersHorizontal size={17} />
               <span>Calibration</span>
             </button>
-            <SoundButton />
             <Fullscreen />
           </nav>
         </div>

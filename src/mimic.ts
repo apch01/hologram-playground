@@ -56,45 +56,119 @@ export function track(
   report: (s: string) => void,
   fail: () => void,
 ) {
-  const worker = new Worker("/pose-worker.js");
+  let worker: Worker | undefined;
+  let detector: import("@mediapipe/tasks-vision").PoseLandmarker | undefined;
   let timer = 0,
+    watchdog = 0,
     closed = false,
+    fallback = false,
     previous = -1;
-  const sample = async () => {
+  function update(points: Point[] | null) {
+    state.pose = readPose(points, video.videoWidth / video.videoHeight);
+    report(state.pose ? "Mirroring you" : "Step back to show your shoulders");
+  }
+  function stopWorker() {
+    clearTimeout(timer);
+    clearTimeout(watchdog);
+    worker?.terminate();
+    worker = undefined;
+  }
+  // WebKit may support camera capture but lack WebGL in OffscreenCanvas,
+  // or reject transferring video bitmaps to a worker.
+  async function useVideo() {
+    if (closed || fallback) return;
+    fallback = true;
+    stopWorker();
+    previous = -1;
+    try {
+      const { FilesetResolver, PoseLandmarker } =
+        await import("@mediapipe/tasks-vision");
+      if (closed) return;
+      const vision = await FilesetResolver.forVisionTasks("/tracking/wasm");
+      if (closed) return;
+      const pose = await PoseLandmarker.createFromOptions(vision, {
+        baseOptions: { modelAssetPath: "/pose-lite.task", delegate: "CPU" },
+        runningMode: "VIDEO",
+        numPoses: 1,
+        minPoseDetectionConfidence: 0.45,
+        minPosePresenceConfidence: 0.45,
+      });
+      if (closed) {
+        pose.close();
+        return;
+      }
+      detector = pose;
+      void sample();
+    } catch {
+      if (!closed) fail();
+    }
+  }
+  async function sample() {
     if (closed) return;
-    if (video.readyState < 2 || previous === video.currentTime) {
+    if (
+      video.readyState < 2 ||
+      previous === video.currentTime ||
+      !video.videoWidth
+    ) {
       timer = window.setTimeout(sample, 60);
       return;
     }
     previous = video.currentTime;
+    if (detector) {
+      try {
+        update(
+          detector.detectForVideo(video, performance.now()).landmarks[0] ??
+            null,
+        );
+        timer = window.setTimeout(sample, 90);
+      } catch {
+        fail();
+      }
+      return;
+    }
     try {
       const bitmap = await createImageBitmap(video);
-      if (closed) {
+      if (!worker) {
         bitmap.close();
         return;
       }
       worker.postMessage({ bitmap, timestamp: performance.now() }, [bitmap]);
+      watchdog = window.setTimeout(useVideo, 5000);
     } catch {
-      if (!closed) fail();
+      void useVideo();
     }
-  };
-  worker.onerror = fail;
-  worker.onmessage = ({ data }) => {
-    if (closed) return;
-    if (data.error) {
-      fail();
-      return;
+  }
+  try {
+    if (
+      typeof OffscreenCanvas === "undefined" ||
+      typeof createImageBitmap === "undefined"
+    ) {
+      void useVideo();
+    } else {
+      worker = new Worker("/pose-worker.js");
+      worker.onerror = (e) => {
+        e.preventDefault();
+        void useVideo();
+      };
+      worker.onmessage = ({ data }) => {
+        if (closed || fallback) return;
+        clearTimeout(watchdog);
+        if (data.error) {
+          void useVideo();
+          return;
+        }
+        if (!data.ready) update(data.points);
+        timer = window.setTimeout(sample, 45);
+      };
+      watchdog = window.setTimeout(useVideo, 20000);
     }
-    if (!data.ready) {
-      state.pose = readPose(data.points, video.videoWidth / video.videoHeight);
-      report(state.pose ? "Mirroring you" : "Step back to show your shoulders");
-    }
-    timer = window.setTimeout(sample, 45);
-  };
+  } catch {
+    void useVideo();
+  }
   return () => {
     closed = true;
-    clearTimeout(timer);
-    worker.terminate();
+    stopWorker();
+    detector?.close();
     state.pose = null;
   };
 }
