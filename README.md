@@ -1,4 +1,4 @@
-# HoloLab · Hologram Playground
+# Proto Luma · Hologram Playground
 
 A touch-first React and Three.js gallery for portrait Proto Luma installations. All scenes use a 9:16 perspective stage, including when letterboxed on desktop. No tracking, camera, external assets at runtime or backend required.
 
@@ -11,6 +11,10 @@ Use Node 22.12+ or 24, npm ci, then npm run dev. Run npm test for scene simulati
 1. Set the display to portrait (1080 × 1920 or 2160 × 3840). Open /calibration. Check the reference sphere, shadows and depth markers on the actual unit. Compare white and black at the intended viewing distance. Brightness changes lighting on the subjects. Reset restores the defaults.
 2. Open / and select fullscreen. Choose a tile or open /poc/bubble-pop, /poc/aquarium, /poc/robot, /poc/gravity, /poc/tower or /poc/garden directly. A touch screen or mouse is required to play.
 3. After 55 idle seconds a prompt appears. At 60 seconds the gallery returns. For a dedicated installation, append ?kiosk=1 to a scene URL and use the browser's kiosk mode. This hides navigation and restarts that scene after inactivity. Settings and high scores are local to this browser.
+
+## Scene details
+
+Bubble Pop uses a single camera ray for each tap. If bubbles overlap, only the nearest visible surface scores. Magic Aquarium uses a generated scale texture atlas on three animated 3D koi. The texture coordinates in `src/scenes/koi.ts` correspond to the rows of `public/koi.webp`. Keep the atlas dimensions and fish alignment when replacing that asset.
 
 ## Adding a scene
 

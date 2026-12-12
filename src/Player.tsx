@@ -94,7 +94,9 @@ function Stage({
       fps(Math.round(rate));
       const d = state.viewport.dpr,
         limit = Math.min(2, devicePixelRatio, 2160 / size.width);
-      if (rate < 30 && d > 0.66) setDpr(Math.max(0.65, d * 0.8));
+      // Keep fine scales and specular edges legible on smaller screens.
+      const floor = Math.min(1, Math.max(0.65, 720 / size.width));
+      if (rate < 30 && d > floor) setDpr(Math.max(floor, d * 0.8));
       if (rate > 54 && d < limit) setDpr(Math.min(limit, d + 0.1));
       m.count = m.time = 0;
     }

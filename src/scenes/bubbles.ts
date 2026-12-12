@@ -1,49 +1,194 @@
-import {
-  T,
-  mesh,
-  ball,
-  sin,
-  cos,
-  shadow,
-  colors,
-  type Factory,
-} from "../studio";
+import { T, mesh, mat, sin, cos, shadow, type Factory } from "../studio";
+
+// Each film has a base hue, a complementary glint and a different flow.
+const films = [
+  {
+    x: -2.39,
+    y: 2.67,
+    radius: 1.21,
+    body: "#7835fa",
+    flash: "#fd388e",
+    flow: 2.1,
+  },
+  {
+    x: 0.04,
+    y: 3.13,
+    radius: 0.76,
+    body: "#ff821e",
+    flash: "#ffda3a",
+    flow: 4.5,
+  },
+  {
+    x: 2.41,
+    y: 2.36,
+    radius: 1.03,
+    body: "#0086fb",
+    flash: "#18f9d7",
+    flow: 1.4,
+  },
+  {
+    x: -1.58,
+    y: 0.25,
+    radius: 0.92,
+    body: "#01ac88",
+    flash: "#cff447",
+    flow: 3.2,
+  },
+  {
+    x: 1.06,
+    y: 0.14,
+    radius: 1.46,
+    body: "#fc166c",
+    flash: "#ff9141",
+    flow: 2.5,
+  },
+  {
+    x: -2.71,
+    y: -1.68,
+    radius: 0.73,
+    body: "#de32e5",
+    flash: "#6452ff",
+    flow: 5.0,
+  },
+  {
+    x: -0.48,
+    y: -2.12,
+    radius: 1.04,
+    body: "#2f50df",
+    flash: "#19cef8",
+    flow: 3.7,
+  },
+  {
+    x: 2.41,
+    y: -2.59,
+    radius: 1.09,
+    body: "#fc5622",
+    flash: "#ff55b4",
+    flow: 1.8,
+  },
+  {
+    x: -2.03,
+    y: -3.93,
+    radius: 0.81,
+    body: "#03cbd2",
+    flash: "#7b64ff",
+    flow: 2.7,
+  },
+  {
+    x: 0.62,
+    y: -3.88,
+    radius: 0.93,
+    body: "#870cdf",
+    flash: "#34dbfc",
+    flow: 3.9,
+  },
+];
+
+const vertexShader = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vEye;
+  void main() {
+    vec4 p = modelViewMatrix * vec4(position, 1.);
+    vEye = -p.xyz;
+    vNormal = normalMatrix * normal;
+    gl_Position = projectionMatrix * p;
+  }
+`;
+
+const fragmentShader = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vEye;
+  uniform float time, seed, flow;
+  uniform vec3 body, flash;
+
+  float arc(float x, float width) {
+    return 1. - smoothstep(0., width, abs(x));
+  }
+  void main() {
+    // Resolve angles in eye space so even the off-axis bubbles have a full rim.
+    vec3 n = normalize(vNormal);
+    vec3 eye = normalize(vEye);
+    vec3 side = normalize(cross(vec3(0.,1.,0.),eye));
+    vec2 p = vec2(dot(n,side), dot(n,cross(eye,side)));
+    float z = max(0.,dot(n,eye));
+    float edge = 1.-z;
+    float r = length(p);
+
+    // Slowly circulating interference fringes from variations in film thickness.
+    float phase = seed + .26*time;
+    vec2 axis = vec2(cos(phase),sin(phase));
+    vec2 uv = vec2(dot(p,axis),dot(p,vec2(-axis.y,axis.x)));
+    float swirl = sin(flow*uv.x + 1.7*sin(uv.y*2.4 + phase)) +
+                  .44*cos(6.*uv.y + 2.*uv.x + phase) + .23*sin(9.*uv.x - phase);
+    float film = 1.52*swirl + 1.8*uv.y + 7.7*edge + phase;
+    // Some films marble, others carry long aurora streaks or flecks of light.
+    float streaks = sin(5.3*uv.y + swirl + .6*phase);
+    float bands = smoothstep(.67,1.,streaks) * arc(r-.56,.54);
+    float jet = smoothstep(.5,1.,cos(phase+uv.x*flow+1.8*swirl));
+    float density = .5+.5*sin(seed*1.38);
+    float detail = mix(bands,jet,density);
+    vec3 rainbow = .55 + .45*cos(vec3(0.,2.1,4.2)+film);
+    vec3 glass = mix(body, flash, smoothstep(-.7,1.4,uv.y+.56*swirl));
+    vec3 c = mix(glass,rainbow,.045+.35*edge+.053*cos(film*.8));
+    c = mix(c,flash,detail*.37);
+    c = mix(c,body,(1.-detail)*.26);
+    c *= .61+.34*z-.15*p.y;
+    // Colored inner reflections curve around the transparent central window.
+    float windowEdge = r+.13*p.y-.05*p.x+.042*swirl;
+    float band = arc(windowEdge-.76,.115);
+    c += (.17+.29*band)*rainbow*band;
+    c += .65*arc(windowEdge-.83,.018)*mix(flash,rainbow,.5);
+    c += .32*arc(z-.35,.075)*rainbow;
+    c *= 1.-.43*arc(z-.19,.11);
+    c += .89*arc(z-.09,.075)*mix(flash,vec3(1.),.48);
+
+    // Curved studio lights, pin highlights and a returning arc on the far side.
+    float key = arc(r-.71,.101)*smoothstep(.65,.96,dot(p,vec2(-.45,.89)) / max(.01,r));
+    float strip = arc(r-.88,.024)*smoothstep(.08,.64,p.y-.43*p.x);
+    float pearl = arc(length((p-vec2(-.44,.54))*vec2(1.,1.18)),.15);
+    float glint = arc(length(p-vec2(-.62,.23)),.058);
+    float bounce = arc(r-.8,.065)*smoothstep(.51,.76,-p.y+.25*p.x);
+    float fill = arc(r-.92,.049)*smoothstep(.65,.91,p.x+.14*p.y);
+    float lights = min(1.,key*1.35 + strip + 1.35*pearl + 1.5*glint + .83*bounce + .8*fill);
+    c = mix(c,vec3(1.),lights);
+    float alpha = .33 + .22*smoothstep(-.6,.7,p.y) + .68*edge + .23*band;
+    alpha += .25*detail + .1*density;
+    c += .25*arc(streaks-.87,.086)*bands*(1.-density)*flash;
+    gl_FragColor = vec4(c,min(1.,alpha+lights));
+    #include <colorspace_fragment>
+  }
+`;
+
 const bubbles: Factory = (root, ui) => {
   let score = 0,
     t = 0;
   ui.score(0);
-  const drops = Array.from({ length: 72 }, (_, i) => {
-    const o = ball(root, colors[i % 6], 0.065);
+  const bead = new T.SphereGeometry(0.067, 10, 8);
+  const drops = Array.from({ length: 72 }, () => {
+    const o = mesh(root, bead, mat("#fff", 0.32, 0.14));
     o.visible = false;
     return { o, v: new T.Vector3(), life: 0 };
   });
   let index = 0;
-  const spheres = Array.from({ length: 10 }, (_, i) => {
-    const radius = [0.94, 0.56, 0.76, 0.62, 1.07, 0.53, 0.84, 0.7, 0.53, 0.8][
-      i
-    ];
+  const spheres = films.map(({ radius, body, flash, flow }, i) => {
     const skin = new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { time: { value: i } },
-      vertexShader: `varying vec3 n; void main(){n=normalMatrix*normal;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader: `varying vec3 n;uniform float time;
- void main(){
- vec3 N=normalize(n);float edge=1.-abs(N.z);
- float phase=7.*edge+N.y*4.+N.x*2.+time;
- vec3 c=.55+.45*cos(vec3(0.,2.,4.)+phase);
- float h=pow(max(0.,dot(N,normalize(vec3(-.48,.63,.52)))),65.);
- float stripe=pow(max(0.,1.-abs(length(N.xy+vec2(.0,.05))-.83)),48.)*smoothstep(.15,.55,N.y);
- float shine=pow(max(0.,dot(N,normalize(vec3(.58,-.65,.38)))),22.);
- c=mix(c,vec3(1.),min(1.,2.*h+stripe*2.+shine));
- gl_FragColor=vec4(c,min(1.,.09+edge*1.38+stripe+h+shine));
- }`,
+      uniforms: {
+        time: { value: 0 },
+        seed: { value: i * 2.4 },
+        flow: { value: flow },
+        body: { value: new T.Color(body) },
+        flash: { value: new T.Color(flash) },
+      },
+      vertexShader,
+      fragmentShader,
     });
-    const o = mesh(root, new T.SphereGeometry(radius, 48, 32), skin);
+    const o = mesh(root, new T.SphereGeometry(radius, 64, 40), skin);
     const shade = shadow(root, radius * 3.1);
-    return { o, shade, radius, next: 0, x: 0, y: 0, r: 0 };
+    return { o, shade, radius, next: -1 };
   });
-  function pop(i: number, chain: boolean) {
+  function pop(i: number) {
     const s = spheres[i];
     s.next = t + 1.15;
     s.o.visible = s.shade.visible = false;
@@ -51,52 +196,60 @@ const bubbles: Factory = (root, ui) => {
     for (let k = 0; k < 18; k++) {
       const d = drops[index++ % drops.length];
       d.o.visible = true;
-      d.life = 0.6;
+      d.life = 0.55;
+      d.o.material.color.set(k % 2 ? films[i].body : films[i].flash);
+      const a = k * 2.4;
       d.o.position.copy(s.o.position);
+      d.o.position.x += 0.54 * s.radius * cos(a);
+      d.o.position.y += 0.54 * s.radius * sin(a);
       d.v
-        .set(cos(k * 2.4) * 4, sin(k * 2.4) * 4, Math.random() * 5)
+        .set(cos(a) * 3.3, sin(a) * 3.3, Math.random() * 5)
         .multiplyScalar(0.45 + Math.random());
     }
-    if (chain)
-      spheres.forEach((b, j) => {
-        if (b.o.visible && Math.hypot(s.x - b.x, s.y - b.y) < s.r + b.r + 1.1)
-          pop(j, false);
-      });
   }
+
+  // The player supplies x and y on the z=0 plane. Intersect a single ray
+  // with the animated spheres, selecting only the nearest visible surface.
+  const ray = new T.Ray(new T.Vector3(0, 0, 18));
+  const bounds = new T.Sphere();
+  const hit = new T.Vector3();
   return {
     pointer(type, x, y) {
       if (type !== "down") return;
+      ray.direction.set(x, y, -ray.origin.z).normalize();
       let best = -1;
-      spheres.forEach((s, i) => {
-        if (
-          s.o.visible &&
-          Math.hypot(x - s.x, y - s.y) < s.r + 0.15 &&
-          (best < 0 || s.o.position.z > spheres[best].o.position.z)
-        )
+      let nearest = Infinity;
+      spheres.forEach(({ o, radius }, i) => {
+        if (!o.visible || !o.scale.x) return;
+        bounds.set(o.position, radius * o.scale.x);
+        if (!ray.intersectSphere(bounds, hit)) return;
+        const distance = ray.origin.distanceToSquared(hit);
+        if (distance < nearest) {
           best = i;
+          nearest = distance;
+        }
       });
-      if (best >= 0) pop(best, true);
+      if (best >= 0) pop(best);
     },
     update(dt, time) {
       t = time;
       spheres.forEach((s, i) => {
         const { o, shade } = s;
         if (s.next > t) return;
+        const { x, y } = films[i];
         o.visible = shade.visible = true;
-        o.material.uniforms.time.value = t * 0.75 + i;
-        o.scale.setScalar(Math.min(1, (t - s.next) * 3));
+        o.material.uniforms.time.value = t;
+        const progress = Math.min(1, (t - s.next) * 2.6);
+        o.scale.setScalar(progress * progress * (3 - 2 * progress));
+        const phase = t * (0.53 + 0.04 * (i % 5)) + i * 2.4;
+        const z = 1.48 * sin(t * 0.48 + i * 5);
+        const projection = (18 - z) / 18;
         o.position.set(
-          [-2.45, 0.22, 2.42, -1.7, 1.25, -2.74, -0.32, 2.5, -2, 1.1][i] +
-            0.44 * sin(t * 0.72 + i),
-          [2.85, 3.55, 2.4, 0.7, 0.05, -1.7, -2, -2.72, -3.94, -4.03][i] +
-            0.53 * cos(t * 0.6 + i * 3),
-          1.45 * sin(t * 0.51 + i * 5),
+          (x + 0.22 * sin(phase) + 0.075 * sin(phase * 2.2)) * projection,
+          (y + 0.34 * cos(phase * 0.9) + 0.085 * sin(phase * 1.8)) * projection,
+          z,
         );
-        const f = 18 / (18 - o.position.z);
-        s.x = o.position.x * f;
-        s.y = o.position.y * f;
-        s.r = s.radius * f * o.scale.x;
-        shade.position.set(o.position.x, -5.65, o.position.z - 1);
+        shade.position.set(o.position.x, -5.65, z * 0.6 - 1);
         shade.scale.setScalar(0.89 * o.scale.x);
       });
       for (const d of drops)

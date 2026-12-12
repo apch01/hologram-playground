@@ -2,7 +2,7 @@ export const experiences = [
   {
     id: "bubble-pop",
     title: "Bubble Pop",
-    hint: "Tap bubbles to pop them",
+    hint: "Tap a bubble to pop it",
     load: () => import("./scenes/bubbles"),
   },
   {

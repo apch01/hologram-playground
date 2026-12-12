@@ -2,154 +2,117 @@ import {
   T,
   mesh,
   mat,
-  group,
   ball,
   sin,
   cos,
   pi,
   clamp,
-  shadow,
   type Factory,
 } from "../studio";
+import { koi } from "./koi";
 
-// Build a tapered body with irregular patches wrapped around the spine.
-function koi(root: T.Group, i: number) {
-  const o = group(root),
-    verts: number[] = [],
-    rgb: number[] = [],
-    idx: number[] = [];
-  const red = new T.Color(["#ff3706", "#ff6600", "#ff3221"][i]),
-    white = new T.Color("#fff4dc");
-  for (let j = 0; j <= 64; j++) {
-    const u = j / 64,
-      r = 0.48 * Math.pow(sin(pi * u), 0.56) * (0.34 + u);
-    for (let k = 0; k <= 32; k++) {
-      const a = (k * pi) / 16,
-        x = 2.55 * u - 1.36,
-        y = r * sin(a),
-        z = r * 0.86 * cos(a);
-      verts.push(x, y, z);
-      const n =
-        sin(x * 8 + i * 4 + sin(y * 9)) +
-        cos(y * 9 + 3 * z) +
-        0.55 * sin(22 * z + x * 3) +
-        0.38 * cos(23 * y);
-      rgb.push(
-        ...(n > 0.22 || (x - 0.7) ** 2 + y * y < 0.085
-          ? red
-          : n < -1.4 && i === 2
-            ? new T.Color("#272238")
-            : white
-        ).toArray(),
-      );
-      const b = j * 33 + k;
-      if (j * k) idx.push(b - 34, b - 1, b, b - 34, b, b - 33);
-    }
-  }
-  const geo = new T.BufferGeometry();
-  geo.setAttribute("position", new T.Float32BufferAttribute(verts, 3));
-  geo.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  const skin = mesh(
-    o,
-    geo,
-    new T.MeshStandardMaterial({
-      vertexColors: true,
-      roughness: 0.28,
-      side: T.DoubleSide,
-    }),
-  );
-  const fin = mat("#ffddbc");
-  fin.transparent = true;
-  fin.opacity = 0.77;
-  const tail = group(o, -1.31);
-  for (const k of [-1, 1]) {
-    ball(o, "#251825", 0.083, 0.78, k * 0.315, 0.165);
-    ball(o, "#ffffff", 0.027, 0.806, k * 0.334, 0.23);
-    ball(o, fin, 0.27, 0.02, k * 0.57, -0.02).scale.set(1.85, 0.65, 0.21);
-    o.children.at(-1)!.rotation.z = -k * 0.88;
-    const lobe = ball(tail, fin, 0.22, -0.38, k * 0.15);
-    lobe.scale.set(2.25, 0.72, 0.18);
-    lobe.rotation.z = -k * 0.44;
-  }
-  const shade = shadow(root, 3.65);
-  const pos = skin.geometry.attributes.position;
-  return {
-    o,
-    swim(t: number) {
-      const phase = 6 * t + i;
-      for (let j = 0; j <= 64; j++) {
-        const u = j / 64,
-          offset = 0.29 * (1 - u) ** 2 * sin(phase + u * 5);
-        for (let k = j * 33; k < (j + 1) * 33; k++)
-          pos.setY(k, verts[k * 3 + 1] + offset);
-      }
-      pos.needsUpdate = true;
-      tail.position.y = 0.29 * sin(phase);
-      tail.rotation.z = 0.56 * cos(phase);
-      shade.position.copy(o.position);
-      shade.position.y -= 0.43;
-      shade.position.z -= 1.75;
-      shade.rotation.z = o.rotation.z;
-      shade.scale.y = 1.55;
-    },
-  };
-}
 const aquarium: Factory = (root) => {
-  const school = [0, 1, 2].map((i) => koi(root, i));
-  const food = Array.from({ length: 14 }, () => {
-    const p = ball(root, "#e58f28", 0.085);
+  const school = [0, 1, 2].map((i) => {
+    const specimen = koi(root, i);
+    const { fish } = specimen;
+    const a = 0.28 + (i * 2 * pi) / 3;
+    fish.position.set(2.24 * cos(a), 3.36 * sin(a), 1.12 * sin(a + 0.64));
+    fish.rotation.order = "ZYX";
+    fish.rotation.z = Math.atan2(3.36 * cos(a), -2.24 * sin(a));
+    fish.scale.setScalar([1.06, 0.89, 0.97][i]);
+    return { ...specimen, target: new T.Vector3(), pace: 1.2 };
+  });
+  const food = Array.from({ length: 12 }, (_, i) => {
+    const p = ball(root, mat(i % 2 ? "#cc671c" : "#f8b739", 0, 0.46), 0.071);
     p.visible = false;
     return p;
   });
-  let t = 0,
-    until = -1,
+  const rings = [0, 1, 2].map(() => {
+    const m = new T.MeshBasicMaterial({
+      color: "#65b7d3",
+      transparent: true,
+      depthWrite: false,
+    });
+    const rim = mesh(root, new T.RingGeometry(0.98, 1, 72), m);
+    rim.visible = false;
+    return rim;
+  });
+  let time = 0,
+    tap = -10,
+    down = false,
     tx = 0,
-    ty = 0,
-    down = false;
+    ty = 0;
   return {
-    pointer(type, x, y) {
-      down = type === "move" || type === "down";
-      tx = clamp(x, -2.45, 2.45);
-      ty = clamp(y, -3.8, 3.8);
-      until = t + 3;
-      food.forEach((p, i) => {
-        p.visible = true;
-        p.position.set(
-          x + cos(i * 2.4) * 0.18 * Math.sqrt(i),
-          y + sin(i * 2.4) * 0.18 * Math.sqrt(i),
-          0,
-        );
-      });
+    dispose() {
+      school.forEach((s) => s.dispose());
     },
-    update(dt, time) {
-      t = time;
-      school.forEach(({ o, swim }, i) => {
-        const a = 0.48 * t + (i * pi * 2) / 3,
-          z = 1.25 * sin(a + 0.4);
-        const follow = down || t < until;
-        const dest = new T.Vector3(
-          follow ? tx * 0.74 + 0.95 * cos(a) : 2.05 * cos(a),
-          follow ? ty * 0.82 + 1.06 * sin(a) : 3.35 * sin(a),
-          z,
-        );
-        if (!o.userData.started) {
-          o.position.copy(dest);
-          o.userData.started = true;
-        }
-        const d = dest.clone().sub(o.position);
-        const angle = Math.atan2(d.y, d.x);
-        o.rotation.z +=
-          Math.atan2(sin(angle - o.rotation.z), cos(angle - o.rotation.z)) *
-          Math.min(1, dt * 5);
-        o.rotation.y = 0.22 * sin(a * 3);
-        o.position.lerp(dest, 1 - Math.exp(-dt * (follow ? 2 : 1.6)));
-        swim(t);
+    pointer(type, x, y) {
+      down = type === "down" || type === "move";
+      if (type === "cancel") return;
+      tx = clamp(x, -3.4, 3.4);
+      ty = clamp(y, -4.2, 4.2);
+      if (type === "down" || type === "move") tap = time;
+    },
+    update(dt, t) {
+      time = t;
+      const age = t - tap;
+      const follow = down || age < 3.55;
+      rings.forEach((ring, j) => {
+        const d = age - j * 0.22;
+        ring.visible = d > 0 && d < 1.7;
+        if (!ring.visible) return;
+        ring.position.set(tx, ty, 0);
+        ring.scale.setScalar(0.24 + 1.45 * d);
+        ring.material.opacity = 0.48 * (1 - d / 1.7);
       });
-      food.forEach((p, i) => {
-        p.visible = down || t < until - 0.07 * i;
-        p.scale.setScalar(clamp((until - t - i * 0.07) * 1.1, 0.01, 1));
+      food.forEach((p, j) => {
+        p.visible = age < 2.8 - 0.105 * j;
+        if (!p.visible) return;
+        const r = (0.13 + 0.03 * age) * Math.sqrt(j + 0.1);
+        p.position.set(
+          tx + r * cos(2.4 * j + age * 0.2),
+          ty + r * sin(2.4 * j + age * 0.2),
+          0.12 * sin(j + t),
+        );
+        p.scale.setScalar(clamp((2.8 - age - 0.105 * j) * 2, 0, 1));
+      });
+      school.forEach((s, i) => {
+        const { fish, target } = s;
+        const a = 0.48 + 0.48 * t + (i * 2 * pi) / 3;
+        // Each fish approaches the feeding point on a different arc and depth.
+        if (follow)
+          target.set(
+            tx * 0.47 + 1.21 * cos(a),
+            ty * 0.52 + 1.58 * sin(a),
+            (1 - i) * 1.28,
+          );
+        else target.set(2.24 * cos(a), 3.36 * sin(a), 1.12 * sin(a + 0.64));
+        const dx = target.x - fish.position.x,
+          dy = target.y - fish.position.y;
+        const distance = Math.hypot(dx, dy);
+        const goal = Math.atan2(dy, dx);
+        const yaw = goal - fish.rotation.z;
+        const angle = Math.atan2(sin(yaw), cos(yaw));
+        const delta = clamp(angle * 4.3, -2.35, 2.35);
+        fish.rotation.z += dt * delta;
+        const k = 1 - Math.exp(-dt * 4.4);
+        s.pace +=
+          k *
+          (Math.min(3.45, distance * (follow ? 2.75 : 2.15)) *
+            Math.max(0.2, cos(angle)) -
+            s.pace);
+        fish.position.x += cos(fish.rotation.z) * s.pace * dt;
+        fish.position.y += sin(fish.rotation.z) * s.pace * dt;
+        fish.position.z += (target.z - fish.position.z) * dt * 1.35;
+        fish.rotation.y +=
+          k *
+          (clamp((fish.position.z - target.z) * 0.25, -0.28, 0.28) -
+            fish.rotation.y);
+        fish.rotation.x +=
+          k * (0.22 * sin(t * 0.95 + i * 4) + delta * 0.085 - fish.rotation.x);
+        fish.position.x = clamp(fish.position.x, -2.67, 2.67);
+        fish.position.y = clamp(fish.position.y, -3.65, 3.65);
+        s.swim(dt, clamp(delta, -1, 1), s.pace);
       });
     },
   };

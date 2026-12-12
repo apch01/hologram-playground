@@ -56,9 +56,8 @@ function Gallery() {
         <div className="wrap bar">
           <div className="brand">
             <img src="/mark.svg" alt="" />
-            HoloLab
+            Proto Luma
           </div>
-          <div className="device">Proto Luma</div>
           <nav>
             <button title="Calibration" onClick={() => go("/calibration")}>
               <SlidersHorizontal size={17} />
