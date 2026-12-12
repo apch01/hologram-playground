@@ -1,44 +1,33 @@
-import { T, mesh, mat, sin, cos, shadow, type Factory } from "../studio";
+import { T, mesh, mat, sin, cos, clamp, shadow, type Factory } from "../studio";
 
-// Stagger the rows and keep the middle right edge clear for the toolbar.
-const films = [
-  ["#7835fa", "#fd388e"],
-  ["#ff821e", "#ffda3a"],
-  ["#0086fb", "#18f9d7"],
-  ["#01ac88", "#cff447"],
-  ["#fc166c", "#ff9141"],
-  ["#de32e5", "#6452ff"],
-  ["#2f50df", "#19cef8"],
-  ["#fc5622", "#ff55b4"],
-  ["#03cbd2", "#7b64ff"],
-  ["#870cdf", "#34dbfc"],
-  ["#ff4665", "#ffe566"],
-  ["#1962ed", "#ec57ff"],
-  ["#ffa300", "#ff5326"],
-  ["#2ad494", "#1b79ea"],
-  ["#fb3398", "#ba43fc"],
-  ["#7fbe15", "#01ecd1"],
-  ["#5661ec", "#8bffac"],
-  ["#fa3958", "#ffae42"],
-  ["#18b9f2", "#dc3cff"],
-  ["#7461ff", "#45f3e1"],
-  ["#a755fc", "#ee7ea4"],
-  ["#00bf9f", "#e2ff66"],
-  ["#f128ce", "#ffdf4a"],
-  ["#3167fe", "#80f7fa"],
-].map(([body, flash], i) => {
-  const row = Math.floor(i / 4);
-  return {
-    body,
-    flash,
-    flow: 1.4 + ((i * 1.3) % 3.7),
-    x:
-      ((i % 4) - 1.5) * (row === 2 || row === 3 ? 1.81 : 1.98) +
-      (row % 2 ? 0.12 : -0.12),
-    y: 3.49 - 1.91 * row + 0.145 * sin(i * 2.1),
-    radius: 0.57 + 0.285 * (0.5 + 0.5 * cos(i * 2.19)),
-  };
-});
+// Mix small, quick bubbles in front of the larger, slower ones.
+const films: [string, string, number][] = [
+  ["#7835fa", "#fd388e", 1.03],
+  ["#ff821e", "#ffda3a", 0.45],
+  ["#0086fb", "#18f9d7", 0.78],
+  ["#01ac88", "#cff447", 0.56],
+  ["#fc166c", "#ff9141", 0.51],
+  ["#de32e5", "#6452ff", 0.87],
+  ["#2f50df", "#19cef8", 1.25],
+  ["#fc5622", "#ff55b4", 0.39],
+  ["#03cbd2", "#7b64ff", 0.74],
+  ["#870cdf", "#34dbfc", 1.14],
+  ["#ff4665", "#ffe566", 0.42],
+  ["#1962ed", "#ec57ff", 0.91],
+  ["#ffa300", "#ff5326", 0.63],
+  ["#2ad494", "#1b79ea", 0.36],
+  ["#fb3398", "#ba43fc", 1.32],
+  ["#7fbe15", "#01ecd1", 0.57],
+  ["#5661ec", "#8bffac", 1.07],
+  ["#fa3958", "#ffae42", 0.69],
+  ["#18b9f2", "#dc3cff", 0.48],
+  ["#7461ff", "#45f3e1", 0.96],
+  ["#a755fc", "#ee7ea4", 0.43],
+  ["#00bf9f", "#e2ff66", 0.82],
+  ["#f128ce", "#ffdf4a", 0.55],
+  ["#3167fe", "#80f7fa", 1.16],
+];
+
 const vertexShader = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vEye;
@@ -119,7 +108,7 @@ const bubbles: Factory = (root, ui) => {
     t = 0;
   ui.score(0);
   const bead = new T.SphereGeometry(0.067, 10, 8);
-  // A cluster can release up to 180 droplets. Batch them into one draw.
+  // Batch droplets from simultaneous bursts into one draw.
   const drops = Array.from({ length: films.length * 18 }, () => ({
     position: new T.Vector3(),
     v: new T.Vector3(),
@@ -136,7 +125,8 @@ const bubbles: Factory = (root, ui) => {
   const transform = new T.Matrix4();
   root.add(spray);
   let index = 0;
-  const spheres = films.map(({ radius, body, flash, flow }, i) => {
+  const spheres = films.map(([body, flash, radius], i) => {
+    const flow = 1.4 + ((i * 1.3) % 3.7);
     const skin = new T.ShaderMaterial({
       transparent: true,
       depthWrite: false,
@@ -153,7 +143,20 @@ const bubbles: Factory = (root, ui) => {
     const o = mesh(root, new T.SphereGeometry(radius, 40, 28), skin);
     const shade = shadow(root, radius * 3.1);
     shade.userData.opacity = 0.45;
-    return { o, shade, radius, next: -1 };
+    const speed = 2.12 - 0.85 * radius;
+    const angle = i * 2.4 + 0.8;
+    return {
+      o,
+      shade,
+      radius,
+      body,
+      flash,
+      next: -1,
+      x: ((i % 4) - 1.5) * 1.93 + 0.36 * sin(i * 4.1),
+      y: 3.64 - 1.91 * Math.floor(i / 4) + 0.4 * sin(i * 2.1),
+      vx: speed * cos(angle),
+      vy: speed * sin(angle),
+    };
   });
   function pop(i: number) {
     const s = spheres[i];
@@ -164,7 +167,7 @@ const bubbles: Factory = (root, ui) => {
       const d = drops[index++ % drops.length];
 
       d.life = 0.55;
-      d.color.set(k % 2 ? films[i].body : films[i].flash);
+      d.color.set(k % 2 ? s.body : s.flash);
       const a = k * 2.4;
       d.position.copy(s.o.position);
       d.position.x += 0.54 * s.radius * cos(a);
@@ -225,23 +228,52 @@ const bubbles: Factory = (root, ui) => {
     },
     update(dt, time) {
       t = time;
+      // Drift in screen coordinates so depth never carries a bubble off stage.
+      spheres.forEach((p, i) => {
+        p.x += dt * (p.vx + 0.45 * sin(1.7 * t + i));
+        p.y += dt * (p.vy + 0.42 * cos(1.3 * t + 2 * i));
+      });
+      // Allow the films to cross, gently nudging only deeply covered centers.
+      const separation = (1 - Math.exp(-10 * dt)) * 0.5;
+      spheres.forEach((a, i) => {
+        if (a.next > t) return;
+        for (let j = 0; j < i; j++) {
+          if (spheres[j].next > t) continue;
+          const b = spheres[j];
+          const dx = a.x - b.x,
+            dy = a.y - b.y;
+          const distance = Math.hypot(dx, dy);
+          const overlap = 0.74 * (a.radius + b.radius) - distance;
+          if (overlap <= 0 || distance === 0) continue;
+          const push = (overlap * separation) / distance;
+          a.x += dx * push;
+          a.y += dy * push;
+          b.x -= dx * push;
+          b.y -= dy * push;
+        }
+      });
       spheres.forEach((s, i) => {
-        const { o, shade } = s;
+        const { o, shade, radius } = s;
+        const z = (0.85 - radius) * 3.2 + 0.54 * sin(0.95 * t + i * 5);
+        const projection = (18 - z) / 18;
+        const margin = (radius / projection) * 1.08;
+        const left = -4.4 + margin;
+        const right = 4.4 - margin - clamp(3 - Math.abs(s.y), 0, 1) * 0.64;
+        const bottom = -7.32 + margin,
+          top = 4.96 - margin;
+        if (s.x < left) s.vx = Math.abs(s.vx);
+        if (s.x > right) s.vx = -Math.abs(s.vx);
+        if (s.y < bottom) s.vy = Math.abs(s.vy);
+        if (s.y > top) s.vy = -Math.abs(s.vy);
+        s.x = clamp(s.x, left, right);
+        s.y = clamp(s.y, bottom, top);
         if (s.next > t) return;
-        const { x, y } = films[i];
         o.visible = shade.visible = true;
         o.material.uniforms.time.value = t;
         const progress = Math.min(1, (t - s.next) * 2.6);
         o.scale.setScalar(progress * progress * (3 - 2 * progress));
-        const phase = t * (0.53 + 0.04 * (i % 5)) + i * 2.4;
-        const z = 1.48 * sin(t * 0.48 + i * 5);
-        const projection = (18 - z) / 18;
-        o.position.set(
-          (x + 0.22 * sin(phase) + 0.075 * sin(phase * 2.2)) * projection,
-          (y + 0.24 * cos(phase * 0.9) + 0.085 * sin(phase * 1.8)) * projection,
-          z,
-        );
-        shade.position.x = o.position.x / projection;
+        o.position.set(s.x * projection, s.y * projection, z);
+        shade.position.x = s.x;
         shade.scale.set(0.89 * o.scale.x, 0.63 * o.scale.x, 1);
       });
       spray.count = 0;

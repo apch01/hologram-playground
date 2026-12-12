@@ -49,6 +49,39 @@ try {
           .size,
         bubbles.length,
       );
+      const radii = bubbles.map((o) => o.geometry.parameters.radius);
+      assert.ok(Math.max(...radii) >= 3 * Math.min(...radii));
+      let travel = 0,
+        overlaps = 0;
+      const previous = bubbles.map(() => new Vector3());
+      for (let frame = 0; frame < 300; frame++) {
+        frames(1);
+        bubbles.forEach((o, i) => {
+          const projection = 18 / (18 - o.position.z);
+          const center = new Vector3(
+            o.position.x,
+            o.position.y,
+            radii[i],
+          ).multiplyScalar(projection);
+          const { x, y, z: radius } = center;
+          assert.ok(
+            Math.abs(x) + radius < 4.5 && y + radius < 5 && y - radius > -7.4,
+          );
+          if (frame) travel += Math.hypot(x - previous[i].x, y - previous[i].y);
+          for (let j = 0; j < i; j++) {
+            const other = previous[j];
+            if (Math.hypot(x - other.x, y - other.y) < radius + other.z)
+              overlaps++;
+          }
+          previous[i].copy(center);
+        });
+      }
+      assert.ok(
+        travel > 5 * bubbles.length,
+        "average drift exceeds one unit per second",
+      );
+      assert.ok(overlaps > 300, "bubble silhouettes should overlap regularly");
+
       // A hit at the origin should include its neighbors on the projected
       // screen, but not a second generation or an already popped bubble.
       bubbles.forEach((o) => o.position.set(4, 6, 0));
