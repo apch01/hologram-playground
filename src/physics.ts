@@ -6,9 +6,10 @@ export function simulation(gravity: number) {
   let acc = 0;
   return {
     world,
-    step(dt: number) {
+    step(dt: number, beforeStep?: (dt: number) => void) {
       acc += dt;
       while (acc >= 1 / 60) {
+        beforeStep?.(1 / 60);
         world.step();
         acc -= 1 / 60;
       }

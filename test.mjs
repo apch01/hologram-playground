@@ -149,6 +149,60 @@ try {
             );
           }
       }
+    } else if (demo.id === "gravity") {
+      const toys = root.children.filter(
+        (o) => !o.userData.shadow && o.geometry.type !== "RingGeometry",
+      );
+      assert.equal(toys.length, 5);
+      const steel = toys[0].position;
+      const screen = ({ x, y, z }) => [x / (1 - z / 18), y / (1 - z / 18)];
+      assert.ok(steel.z > 1 && toys[1].position.z < -1);
+      game.pointer("down", ...screen(steel));
+      game.pointer("move", -0.7, 1);
+      frames(60);
+      assert.ok(steel.z > 4, "holding pulls a toy forward");
+      const [x, y] = screen(steel);
+      assert.ok(
+        Math.hypot(x + 0.7, y - 1) < 0.02,
+        "drag tracks the touch in perspective",
+      );
+      game.pointer("up", x, y);
+      frames(12);
+      assert.ok(steel.z < 3.5, "release throws the toy into the scene");
+      game.setDepth(false);
+      frames(1);
+      assert.ok(toys.every((o) => Math.abs(o.position.z) < 0.0001));
+      game.pointer("down", ...screen(steel));
+      game.pointer("move", -2, -2);
+      frames(45);
+      game.pointer("up", -2, -2);
+      game.action();
+      assert.equal(action, "Gravity: on");
+      frames(180);
+      assert.ok(
+        toys.every((o) => Math.abs(o.position.z) < 0.0001),
+        "flat mode stays flat after collisions",
+      );
+      game.setDepth(true);
+      assert.equal(action, "Gravity: on");
+      frames(45);
+      assert.ok(toys.some((o) => Math.abs(o.position.z) > 0.5));
+      game.action();
+      assert.equal(action, "Gravity: off");
+      for (let i = 0; i < 600; i++) {
+        frames(1);
+        for (const [j, toy] of toys.entries()) {
+          const [sx, sy] = screen(toy.position);
+          assert.ok(
+            Math.abs(sx) < 4.5 &&
+              sy > -8 &&
+              sy < 6 &&
+              Math.abs(toy.position.z) < 6,
+          );
+          assert.ok(Math.abs(screen(shadows[j].position)[0] - sx) < 0.001);
+          assert.ok(Math.abs(screen(shadows[j].position)[1] + 7.6) < 0.001);
+        }
+      }
     } else if (demo.id === "tower") {
       for (let i = 0; i < 15; i++) {
         let n = 0;
@@ -193,10 +247,6 @@ try {
         assert.equal(readPose(landmarks, 4 / 3), null);
         game.mimic.pose = null;
         game.mimic.speaking = 0;
-      }
-      if (demo.id === "gravity") {
-        game.action();
-        assert.equal(action, "Gravity: on");
       }
       if (demo.id === "garden") {
         game.action();

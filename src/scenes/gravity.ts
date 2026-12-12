@@ -5,6 +5,7 @@ import {
   ball,
   mat,
   shadow,
+  floorY,
   sin,
   cos,
   clamp,
@@ -146,40 +147,81 @@ function toy(root: T.Group, i: number, r: number) {
 
 const gravity: Factory = (root, ui) => {
   const { world, step, dispose } = simulation(0);
-  const ground = -7.37;
+  const ground = -7.37,
+    ceiling = 5.47,
+    side = 4.1,
+    depthLimit = 5.9;
+  // The touch plane at z=0 spans 9 by 16 units. A fixed screen point
+  // intersects a plane at depth z at (x, y) * planeScale(z).
+  const planeScale = (z: number) => 1 - z / 18;
   let on = false,
+    depth = true,
     feedback = 0,
     cooldown = 0;
   function toggle() {
     ui.action(on ? "Gravity: on" : "Gravity: off");
   }
   toggle();
+
+  // Fit the four sides to the camera frustum. A toy bouncing near the
+  // viewer hits the edge sooner than one far away.
+  // Thick colliders keep dragged toys from pushing another toy through a wall.
+  const wallThickness = 4;
+  world.numSolverIterations = 8;
+  const walls = [
+    [1, 0, side],
+    [-1, 0, side],
+    [0, 1, ceiling],
+    [0, -1, -ground],
+  ].map(([x, y, edge]) => {
+    const wall = world.createCollider(
+      R.ColliderDesc.cuboid(14, 14, wallThickness).setRestitution(0.87),
+    );
+    return () => {
+      const normal = new T.Vector3(x, y, depth ? edge / 18 : 0);
+      const distance = edge / normal.length();
+      normal.normalize();
+      wall.setRotation(
+        new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), normal),
+      );
+      wall.setTranslation(normal.multiplyScalar(distance + wallThickness));
+    };
+  });
+  function setGravity() {
+    // Pull toward the floor normal so resting toys don't slide to the back.
+    world.gravity = {
+      x: 0,
+      y: on ? -13 : 0,
+      z: depth && on ? (-13 * ground) / 18 : 0,
+    };
+  }
+  function configureStage() {
+    walls.forEach((align) => align());
+    ui.status(depth ? "Hold to pull closer · Flick to throw" : "");
+    setGravity();
+  }
+  configureStage();
   for (const k of [-1, 1]) {
     world.createCollider(
-      R.ColliderDesc.cuboid(0.25, 8, 3)
-        .setTranslation(4.35 * k, 0, 0)
-        .setRestitution(0.87),
-    );
-    world.createCollider(
-      R.ColliderDesc.cuboid(5, 0.25, 3)
-        .setTranslation(0, k < 0 ? ground - 0.25 : 5.72, 0)
-        .setRestitution(0.87),
+      R.ColliderDesc.cuboid(8, 12, wallThickness)
+        .setTranslation(0, 0, k * (depthLimit + wallThickness))
+        .setRestitution(0.9),
     );
   }
   const items = [
-    [-1.65, 2.58, 1.3],
-    [1.7, 1.26, 1.07],
-    [-1.32, -1.58, 1.44],
-    [1.9, -2.7, 0.82],
-    [1.29, 3.98, 0.57],
-  ].map(([x, y, r], i) => {
+    // Screen x, screen y, radius, starting depth and depth velocity.
+    [-1.65, 2.58, 1.3, 1.4, 1.55],
+    [1.7, 1.26, 1.07, -2.4, 2.35],
+    [-1.32, -1.58, 1.44, -1.8, -1.65],
+    [1.9, -2.7, 0.82, 2.6, -2.1],
+    [1.29, 3.98, 0.57, 0.5, -2.55],
+  ].map(([x, y, r, z, drift], i) => {
     const o = toy(root, i, r);
     const body = world.createRigidBody(
       R.RigidBodyDesc.dynamic()
-        .setTranslation(x, y, 0)
-        .enabledTranslations(true, true, false)
+        .setTranslation(x * planeScale(z), y * planeScale(z), z)
         .setAngvel({ x: 0.35, y: 0.4, z: 0.52 })
-        .setLinvel(0.47 * cos(i), 0.46 * sin(i), 0)
+        .setLinvel(0.47 * cos(i), 0.46 * sin(i), drift)
         .setCcdEnabled(true),
     );
     const add = (c: R.ColliderDesc) =>
@@ -203,7 +245,9 @@ const gravity: Factory = (root, ui) => {
       o,
       r,
       body,
-      lastVelocity: new T.Vector2(),
+      drift,
+      extent: i === 1 ? 1.59 : r,
+      lastVelocity: new T.Vector3(),
       shade: shadow(root, 3.4 * r),
     };
   });
@@ -217,23 +261,101 @@ const gravity: Factory = (root, ui) => {
       depthWrite: false,
     }),
   );
-  let held: (typeof items)[number] | undefined;
+  type Item = (typeof items)[number];
+  const ray = new T.Raycaster(new T.Vector3(0, 0, 18));
+  function pick(x: number, y: number) {
+    // Hit actual visible faces first, including objects through the hoop.
+    ray.ray.direction.set(x, y, -18).normalize();
+    root.updateMatrixWorld();
+    let nearest = Infinity,
+      selected: Item | undefined;
+    for (const item of items) {
+      const hit = ray.intersectObject(item.o, true)[0];
+      if (hit && hit.distance < nearest) {
+        nearest = hit.distance;
+        selected = item;
+      }
+    }
+    if (selected) return selected;
+    // Give small and distant targets a little extra touch tolerance.
+    for (const item of items) {
+      const p = item.o.position,
+        k = planeScale(p.z);
+      const gap = Math.hypot(p.x / k - x, p.y / k - y) - item.r / k;
+      if (gap < 0.18 && gap < nearest) {
+        nearest = gap;
+        selected = item;
+      }
+    }
+    return selected;
+  }
+  let held: Item | undefined;
+  const target = new T.Vector2(),
+    offset = new T.Vector2();
   let prev = 0,
-    dx = 0,
-    dy = 0,
     vx = 0,
     vy = 0;
+  function followTouch(dt: number) {
+    if (!held) return;
+    const { body, extent } = held;
+    const p = body.translation();
+    const z = depth
+      ? p.z +
+        Math.min(
+          10 * dt,
+          (depthLimit - extent - 0.2 - p.z) * (1 - Math.exp(-5 * dt)),
+        )
+      : 0;
+    const k = planeScale(z);
+    const width = side * k - extent * 1.03;
+    const x = clamp(target.x * k, -width, width);
+    const y = clamp(
+      target.y * k,
+      ground * k + 1.09 * extent,
+      ceiling * k - 1.05 * extent,
+    );
+    // Keep a held toy dynamic so contacts can push back when another toy
+    // is pinned against a wall. Cap the speed of sudden touch jumps.
+    const rate = Math.min(30, 24 / Math.hypot(x - p.x, y - p.y));
+    body.setLinvel(
+      {
+        x: (x - p.x) * rate,
+        y: (y - p.y) * rate,
+        z: (z - p.z) / dt,
+      },
+      true,
+    );
+  }
   return {
     dispose,
+    setDepth(enabled) {
+      if (depth === enabled) return;
+      depth = enabled;
+      configureStage();
+      items.forEach(({ body, drift }) => {
+        const p = body.translation(),
+          v = body.linvel();
+        const k = planeScale(p.z);
+        // Reproject onto the flat stage without shifting the touch point.
+        if (!depth) body.setTranslation({ x: p.x / k, y: p.y / k, z: 0 }, true);
+        body.setEnabledTranslations(true, true, depth, true);
+        body.setLinvel({ x: v.x / k, y: v.y / k, z: depth ? drift : 0 }, true);
+      });
+      cooldown = 0.15;
+    },
     action() {
       on = !on;
       ui.sound("gravity", Number(on));
       feedback = 6;
       cooldown = 0.08;
-      world.gravity = { x: 0, y: on ? -13 : 0, z: 0 };
-      items.forEach(({ body }) =>
+      setGravity();
+      items.forEach(({ body, drift }) =>
         body.setLinvel(
-          { x: Math.random() * 4 - 2, y: on ? 0 : 4 + Math.random() * 4, z: 0 },
+          {
+            x: Math.random() * 4 - 2,
+            y: on ? 0 : 4 + Math.random() * 4,
+            z: depth ? drift : 0,
+          },
           true,
         ),
       );
@@ -242,33 +364,37 @@ const gravity: Factory = (root, ui) => {
     pointer(type, x, y) {
       const now = performance.now();
       if (type === "down") {
-        held = items.find(
-          ({ o, r }) =>
-            Math.hypot(o.position.x - x, o.position.y - y) < r + 0.18,
-        );
+        held = pick(x, y);
         if (!held) return;
         ui.sound("grab");
         feedback = 0;
-        dx = held.o.position.x - x;
-        dy = held.o.position.y - y;
-        held.body.setBodyType(R.RigidBodyType.KinematicPositionBased, true);
+        const p = held.body.translation(),
+          k = planeScale(p.z);
+        target.set(p.x / k, p.y / k);
+        offset.set(target.x - x, target.y - y);
+        held.body.setGravityScale(0, true);
+        held.body.setAngvel({ x: 0, y: 0, z: 0 }, true);
         prev = now;
         vx = vy = 0;
+        return;
       }
       if (!held) return;
-      const { body, r } = held;
+      const { body } = held;
       if (type === "move") {
-        const nx = clamp(x + dx, r - 4.1, 4.1 - r),
-          ny = clamp(y + dy, r + ground, 5.47 - r);
         const f = 1000 / Math.max(17, now - prev);
-        vx = clamp((nx - body.translation().x) * f, -19, 19);
-        vy = clamp((ny - body.translation().y) * f, -19, 19);
-        body.setNextKinematicTranslation({ x: nx, y: ny, z: 0 });
+        vx = clamp((x + offset.x - target.x) * f, -19, 19);
+        vy = clamp((y + offset.y - target.y) * f, -19, 19);
+        target.set(x + offset.x, y + offset.y);
         prev = now;
-      } else if (type !== "down") {
-        body.setBodyType(R.RigidBodyType.Dynamic, true);
+      } else {
+        body.setGravityScale(1, true);
         if (now - prev > 120 || type === "cancel") vx = vy = 0;
-        body.setLinvel({ x: vx, y: vy, z: 0 }, true);
+        const vz =
+          depth && type === "up"
+            ? -6 - Math.min(7, Math.hypot(vx, vy) * 0.45)
+            : 0;
+        const k = planeScale(body.translation().z);
+        body.setLinvel({ x: vx * k, y: vy * k, z: vz }, true);
         body.setAngvel({ x: -vy * 0.43, y: vx * 0.46, z: -vx * 0.51 }, true);
         held = undefined;
         feedback = type === "up" ? 5 : 0;
@@ -276,7 +402,7 @@ const gravity: Factory = (root, ui) => {
       }
     },
     update(dt, t) {
-      step(dt);
+      step(dt, followTouch);
       // Use the strongest sudden change in velocity per frame for a single
       // impact sound. Ignore idle drift, resting contacts and held objects.
       feedback -= dt;
@@ -284,15 +410,13 @@ const gravity: Factory = (root, ui) => {
       let impact = 0;
       items.forEach(({ body, o, shade, r, lastVelocity }) => {
         const v = body.linvel();
-        impact = Math.max(
-          impact,
-          Math.hypot(v.x - lastVelocity.x, v.y - lastVelocity.y),
-        );
-        lastVelocity.set(v.x, v.y);
+        impact = Math.max(impact, lastVelocity.distanceTo(v));
+        lastVelocity.copy(v);
         o.position.copy(body.translation());
         o.quaternion.copy(body.rotation());
-        const lift = clamp((o.position.y - ground - r) / 12, 0, 1);
-        shade.position.x = o.position.x;
+        const k = planeScale(o.position.z);
+        const lift = clamp((o.position.y - ground * k - r) / (12 * k), 0, 1);
+        shade.position.set(o.position.x, floorY(o.position.z), o.position.z);
         shade.scale.set(1 + lift * 0.36, 0.6 + lift * 0.14, 1);
         const uniforms = shade.material.uniforms;
         shade.userData.calibratedStrength ??= uniforms.strength.value;
@@ -305,7 +429,7 @@ const gravity: Factory = (root, ui) => {
       }
       if (held) {
         focus.position.copy(held.o.position);
-        focus.position.z = -0.2;
+        focus.position.z -= 0.05;
         focus.scale.setScalar(held.r + 0.34 + 0.05 * sin(6 * t));
         focus.material.opacity = 0.75;
       } else {

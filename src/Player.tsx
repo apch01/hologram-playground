@@ -13,6 +13,8 @@ import {
   Eraser,
   ArrowDownToLine,
   Orbit,
+  Box,
+  Square,
   Play,
 } from "lucide-react";
 import { Fullscreen } from "./main";
@@ -32,7 +34,7 @@ import { RobotPanel } from "./RobotPanel";
 import { SoundButton } from "./SoundButton";
 import { unlockSound, playSound, stopSounds } from "./sound";
 
-const defaults = { black: false, brightness: 100, shadow: 100 };
+const defaults = { black: false, brightness: 100, shadow: 100, depth: true };
 type Settings = typeof defaults;
 function saved() {
   try {
@@ -84,6 +86,9 @@ function Stage({
       clean(root);
     };
   }, [factory, controls, game, scene]);
+  useLayoutEffect(() => {
+    game.current?.setDepth?.(settings.depth);
+  }, [game, controls, factory, settings.depth]);
   useLayoutEffect(() => {
     scene.environmentIntensity = (0.75 * settings.brightness) / 100;
     scene.traverse((o) => {
@@ -333,6 +338,22 @@ export default function Player({
             >
               <ActionIcon />
               <span>{action}</span>
+            </button>
+          )}
+          {demo?.id === "gravity" && (
+            <button
+              title={settings.depth ? "Depth on" : "Depth off"}
+              aria-label="Depth"
+              aria-pressed={settings.depth}
+              className="scene-action"
+              onClick={() => change({ ...settings, depth: !settings.depth })}
+            >
+              {settings.depth ? <Box /> : <Square />}
+              <span>
+                Depth
+                <br />
+                {settings.depth ? "on" : "off"}
+              </span>
             </button>
           )}
           {!kiosk && (
