@@ -34,6 +34,6 @@ export type Demo = (typeof experiences)[number];
 export const viewer = {
   id: "viewer",
   title: "3D Viewer",
-  hint: "Rotate, zoom and light the collection",
+  hint: "Explore the World Cup Trophy in 3D",
 };
 export const gallery = [...experiences, viewer];

@@ -27,7 +27,7 @@ try {
     ],
   );
   assert.equal(
-    readFileSync("public/models/preview.webp").toString("ascii", 8, 12),
+    readFileSync("public/models/world-cup.webp").toString("ascii", 8, 12),
     "WEBP",
   );
   const { download, estimate, sizeLabel } =

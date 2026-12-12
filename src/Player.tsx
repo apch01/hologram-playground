@@ -306,7 +306,7 @@ export default function Player({
           <RobotPanel key={session} game={game} />
         )}
         <div className="hud">
-          <h1>{demo?.title ?? "Calibration"}</h1>
+          <h1>{demo?.title ?? "Settings"}</h1>
           <div>
             {demo ? status || demo.hint : "Depth reference · " + fps + " FPS"}
           </div>
@@ -351,21 +351,6 @@ export default function Player({
               </label>
             ))}
           </footer>
-        )}
-        {!demo && (
-          <div className="model-credit">
-            <a href="https://skfb.ly/pLYy7" target="_blank" rel="noreferrer">
-              FIFA World Cup Trophy
-            </a>{" "}
-            by PixForge ·{" "}
-            <a
-              href="https://creativecommons.org/licenses/by/4.0/"
-              target="_blank"
-              rel="license noreferrer"
-            >
-              CC BY 4.0
-            </a>
-          </div>
         )}
         {aquarium && editingWater && (
           <AquariumPanel

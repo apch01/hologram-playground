@@ -60,9 +60,9 @@ function Gallery() {
             Hologram Playground
           </h1>
           <nav>
-            <button title="Calibration" onClick={() => go("/calibration")}>
+            <button title="Settings" onClick={() => go("/settings")}>
               <SlidersHorizontal size={17} />
-              <span>Calibration</span>
+              <span>Settings</span>
             </button>
             <Fullscreen />
           </nav>
@@ -88,7 +88,7 @@ function Gallery() {
                   id === viewer.id
                     ? {
                         background:
-                          "center / contain no-repeat url(/models/preview.webp)",
+                          "center / contain no-repeat url(/models/world-cup.webp)",
                       }
                     : {
                         backgroundPosition:
@@ -142,17 +142,18 @@ function App() {
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);
+  const showSettings = path === "/settings" || path === "/calibration";
   const showViewer = path === "/poc/" + viewer.id;
   const demo = experiences.find((d) => path === "/poc/" + d.id);
   useEffect(() => {
     const title = showViewer
       ? viewer.title
-      : (demo?.title ?? (path === "/calibration" ? "Calibration" : ""));
+      : (demo?.title ?? (showSettings ? "Settings" : ""));
     document.title = title
       ? title + " · Hologram Playground"
       : "Hologram Playground";
   }, [path]);
-  if (!showViewer && !demo && path != "/calibration") return <Gallery />;
+  if (!showViewer && !demo && !showSettings) return <Gallery />;
   return (
     <Failure key={path}>
       <Suspense fallback={<div className="loading">Loading studio…</div>}>

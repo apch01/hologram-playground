@@ -10,9 +10,9 @@ Use Node 22.12+ or 24, npm ci, then npm run dev. Run npm test for scene simulati
 
 ## Device setup
 
-1. Set the display to portrait (1080 × 1920 or 2160 × 3840). Open /calibration. Check the reference sphere, shadows and depth markers on the actual unit. Compare white and black at the intended viewing distance. Brightness changes lighting on the subjects. Reset restores the defaults.
+1. Set the display to portrait (1080 × 1920 or 2160 × 3840). Open /settings (the old /calibration link still works). Check the reference sphere, shadows and depth markers on the actual unit. Compare white and black at the intended viewing distance. Brightness changes lighting on the subjects. Reset restores the defaults.
 2. Open / and select fullscreen. Choose a tile or open /poc/bubble-pop, /poc/aquarium, /poc/robot, /poc/gravity, /poc/tower or /poc/viewer directly. A touch screen or mouse is required to play.
-3. Use the translucent controls at the middle of the right edge to return home, restart or enter fullscreen. Calibration controls sound and auto-return for all scenes. Brightness and shadow both range from 0% to 180%. Sound defaults to on and starts after interaction. The setting persists across visits on this browser. With auto-return enabled, games warn after 55 idle seconds and scenes return to the gallery at 60 seconds. Disable auto-return to leave a scene running, including in kiosk mode. For a dedicated installation, append ?kiosk=1 to a scene URL and use the browser's kiosk mode. This hides navigation and restarts that scene after inactivity. Settings and high scores are local to this browser.
+3. Use the translucent controls at the middle of the right edge to return home, restart or enter fullscreen. Use Settings to control sound and auto-return for all scenes. Brightness and shadow both range from 0% to 180%. Sound defaults to on and starts after interaction. The setting persists across visits on this browser. With auto-return enabled, games warn after 55 idle seconds and scenes return to the gallery at 60 seconds. Disable auto-return to leave a scene running, including in kiosk mode. For a dedicated installation, append ?kiosk=1 to a scene URL and use the browser's kiosk mode. This hides navigation and restarts that scene after inactivity. Settings and high scores are local to this browser.
 
 ## Scene details
 
@@ -27,7 +27,7 @@ Use Node 22.12+ or 24, npm ci, then npm run dev. Run npm test for scene simulati
 **Pocket Robot** works over HTTPS or localhost in modern browsers with WebGL 2 and AudioWorklet support. If worker tracking fails, the browser tries tracking directly on the video. Tap Start preview if the phone blocks autoplay. Each input requests permission separately.
 
 - **Mirror me** shows a mirrored preview at the top left. Stand back until the camera sees your shoulders, elbows and hands. The robot follows one person's upper body, head and arm movements.
-- **Echo voice** repeats short phrases with a robot effect after a pause or about six seconds. Listening pauses for playback. Enable sound in Calibration to use Echo voice.
+- **Echo voice** repeats short phrases with a robot effect after a pause or about six seconds. Listening pauses for playback. Enable sound in Settings to use Echo voice.
 - Audio and video stay in memory on the device. Use the stop buttons to end capture. Reset, leaving the game, hiding the tab and the 60-second touch timeout also stop both inputs, even when auto-return is disabled.
 
 The camera loads the [MediaPipe Pose Landmarker Lite model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) from `public/pose-lite.task`. The npm build and dev scripts copy the [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) runtime into `public/tracking` so all assets are served locally. See the [Apache 2.0 license](public/mediapipe-license.txt).

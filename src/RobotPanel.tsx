@@ -52,7 +52,7 @@ export function RobotPanel({ game }: { game: RefObject<Game | undefined> }) {
     }
     const cam = kind === "camera";
     if (!cam && !soundEnabled()) {
-      setError("Enable sound in Calibration to use the mic.");
+      setError("Enable sound in Settings to use the mic.");
       return;
     }
     const ctl = new AbortController();

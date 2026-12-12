@@ -87,18 +87,6 @@
   display: grid;
   gap: 2cqw;
 }
-.model-credit {
-  position: absolute;
-  bottom: 3%;
-  width: 100%;
-  text-align: center;
-  font-size: 3.15cqw;
-  line-height: 1.6;
-}
-.model-credit a {
-  color: inherit;
-  text-underline-offset: 0.2em;
-}
 .preferences {
   display: grid;
   grid-template-columns: 1fr 1fr;
