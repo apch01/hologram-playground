@@ -35,7 +35,9 @@ try {
     for (const shade of shadows) {
       const y = (shade.position.y * 18) / (18 - shade.position.z);
       assert.ok(
-        Math.abs(y + 7.6) < 0.01,
+        demo.id === "gravity"
+          ? y >= -7.6 && y <= -6.2
+          : Math.abs(y + 7.6) < 0.01,
         demo.title + " shadow left the ground",
       );
     }
@@ -156,22 +158,54 @@ try {
       assert.equal(toys.length, 5);
       const steel = toys[0].position;
       const screen = ({ x, y, z }) => [x / (1 - z / 18), y / (1 - z / 18)];
+      const footprint = (i) => {
+        const shade = shadows[i];
+        return {
+          y: screen(shade.position)[1],
+          width:
+            (shade.scale.x * shade.geometry.parameters.width) /
+            (1 - shade.position.z / 18),
+          opacity: shade.material.uniforms.strength.value,
+        };
+      };
       assert.ok(steel.z > 1 && toys[1].position.z < -1);
+      assert.ok(footprint(0).y < footprint(1).y);
+      const initial = footprint(0);
       game.pointer("down", ...screen(steel));
       game.pointer("move", -0.7, 1);
       frames(60);
       assert.ok(steel.z > 4, "holding pulls a toy forward");
+      const close = footprint(0);
+      assert.ok(
+        close.y < initial.y &&
+          close.width > initial.width &&
+          close.opacity > initial.opacity,
+      );
       const [x, y] = screen(steel);
       assert.ok(
         Math.hypot(x + 0.7, y - 1) < 0.02,
         "drag tracks the touch in perspective",
       );
+      // Release without a vertical flick to isolate depth from height.
+      game.pointer("move", -0.7, 1);
       game.pointer("up", x, y);
       frames(12);
       assert.ok(steel.z < 3.5, "release throws the toy into the scene");
+      const thrown = footprint(0);
+      assert.ok(
+        thrown.y > close.y &&
+          thrown.width < close.width &&
+          thrown.opacity < close.opacity,
+      );
       game.setDepth(false);
       frames(1);
       assert.ok(toys.every((o) => Math.abs(o.position.z) < 0.0001));
+      assert.ok(
+        shadows.every(
+          (s) =>
+            Math.abs(screen(s.position)[1] + 7.6) < 0.001 && s.rotation.x === 0,
+        ),
+      );
       game.pointer("down", ...screen(steel));
       game.pointer("move", -2, -2);
       frames(45);
@@ -200,7 +234,17 @@ try {
               Math.abs(toy.position.z) < 6,
           );
           assert.ok(Math.abs(screen(shadows[j].position)[0] - sx) < 0.001);
-          assert.ok(Math.abs(screen(shadows[j].position)[1] + 7.6) < 0.001);
+          const shade = shadows[j];
+          assert.equal(shade.position.z, toy.position.z);
+          const floor = screen(shade.position)[1];
+          assert.ok(floor >= -7.6 && floor <= -6.2);
+          assert.ok(floor < sy);
+          if (j > 0) {
+            const other = shadows[j - 1].position;
+            assert.ok(
+              (floor - screen(other)[1]) * (toy.position.z - other.z) <= 0,
+            );
+          }
         }
       }
     } else if (demo.id === "tower") {

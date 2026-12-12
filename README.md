@@ -18,7 +18,7 @@ Use Node 22.12+ or 24, npm ci, then npm run dev. Run npm test for scene simulati
 
 **Bubble Pop** displays 24 bubbles and accepts up to ten simultaneous pointers on supported hardware. Only close neighbors of the tapped bubble join a burst. Overlapping bursts score each bubble once.
 
-**Gravity Playground** starts with depth enabled. Hold a toy to bring it forward, drag to move it and release to throw it back into the scene. A faster flick adds more speed. Use **Depth** on the right to switch between three-dimensional motion and a flat play area. This setting persists in the browser. **Gravity** independently controls whether toys fall or float.
+**Gravity Playground** starts with depth enabled. Hold a toy to bring it forward, drag to move it and release to throw it back into the scene. A faster flick adds more speed. Shadows follow the sloped floor in 3D, moving lower and growing as toys come forward. Use **Depth** on the right to switch between three-dimensional motion and a flat play area. This setting persists in the browser. **Gravity** independently controls whether toys fall or float.
 
 **Tower Balance** has 15 levels. Blocks travel farther and faster and become narrower with each successful landing.
 

@@ -147,17 +147,24 @@ function toy(root: T.Group, i: number, r: number) {
 
 const gravity: Factory = (root, ui) => {
   const { world, step, dispose } = simulation(0);
-  const ground = -7.37,
+  const flatGround = -7.37,
     ceiling = 5.47,
     side = 4.1,
     depthLimit = 5.9;
   // The touch plane at z=0 spans 9 by 16 units. A fixed screen point
   // intersects a plane at depth z at (x, y) * planeScale(z).
   const planeScale = (z: number) => 1 - z / 18;
+  // In 3D, let the floor recede from 97.5% to 88.75% of screen height.
+  // Convert both ends to world space so the collider and shadows share a plane.
+  const nearY = floorY(depthLimit);
+  const farY = -6.2 * planeScale(-depthLimit);
+  const slope = (nearY - farY) / (2 * depthLimit);
+  const centerY = (nearY + farY) / 2;
   let on = false,
     depth = true,
     feedback = 0,
     cooldown = 0;
+  const groundAt = (z: number) => (depth ? centerY + slope * z : flatGround);
   function toggle() {
     ui.action(on ? "Gravity: on" : "Gravity: off");
   }
@@ -172,14 +179,16 @@ const gravity: Factory = (root, ui) => {
     [1, 0, side],
     [-1, 0, side],
     [0, 1, ceiling],
-    [0, -1, -ground],
+    [0, -1, -flatGround],
   ].map(([x, y, edge]) => {
     const wall = world.createCollider(
       R.ColliderDesc.cuboid(14, 14, wallThickness).setRestitution(0.87),
     );
     return () => {
-      const normal = new T.Vector3(x, y, depth ? edge / 18 : 0);
-      const distance = edge / normal.length();
+      const isFloor = y < 0;
+      const tilt = isFloor ? slope : edge / 18;
+      const normal = new T.Vector3(x, y, depth ? tilt : 0);
+      const distance = (isFloor ? -groundAt(0) : edge) / normal.length();
       normal.normalize();
       wall.setRotation(
         new T.Quaternion().setFromUnitVectors(new T.Vector3(0, 0, 1), normal),
@@ -192,7 +201,7 @@ const gravity: Factory = (root, ui) => {
     world.gravity = {
       x: 0,
       y: on ? -13 : 0,
-      z: depth && on ? (-13 * ground) / 18 : 0,
+      z: depth && on ? 13 * slope : 0,
     };
   }
   function configureStage() {
@@ -311,7 +320,7 @@ const gravity: Factory = (root, ui) => {
     const x = clamp(target.x * k, -width, width);
     const y = clamp(
       target.y * k,
-      ground * k + 1.09 * extent,
+      groundAt(z) + (depth ? Math.hypot(1, slope) : 1.09) * extent,
       ceiling * k - 1.05 * extent,
     );
     // Keep a held toy dynamic so contacts can push back when another toy
@@ -332,12 +341,19 @@ const gravity: Factory = (root, ui) => {
       if (depth === enabled) return;
       depth = enabled;
       configureStage();
-      items.forEach(({ body, drift }) => {
+      items.forEach(({ body, drift, r }) => {
         const p = body.translation(),
           v = body.linvel();
         const k = planeScale(p.z);
         // Reproject onto the flat stage without shifting the touch point.
         if (!depth) body.setTranslation({ x: p.x / k, y: p.y / k, z: 0 }, true);
+        else if (p.y < centerY + r) {
+          // Lift resting toys clear of the raised floor when depth returns.
+          body.setTranslation(
+            { x: p.x, y: p.y + centerY - flatGround, z: 0 },
+            true,
+          );
+        }
         body.setEnabledTranslations(true, true, depth, true);
         body.setLinvel({ x: v.x / k, y: v.y / k, z: depth ? drift : 0 }, true);
       });
@@ -414,14 +430,31 @@ const gravity: Factory = (root, ui) => {
         lastVelocity.copy(v);
         o.position.copy(body.translation());
         o.quaternion.copy(body.rotation());
-        const k = planeScale(o.position.z);
-        const lift = clamp((o.position.y - ground * k - r) / (12 * k), 0, 1);
-        shade.position.set(o.position.x, floorY(o.position.z), o.position.z);
-        shade.scale.set(1 + lift * 0.36, 0.6 + lift * 0.14, 1);
+        const { x, y, z } = o.position;
+        const k = planeScale(z);
+        const lift = clamp((y - groundAt(z) - r) / (12 * k), 0, 1);
         const uniforms = shade.material.uniforms;
         shade.userData.calibratedStrength ??= uniforms.strength.value;
-        uniforms.strength.value =
-          shade.userData.calibratedStrength * (1 - 0.91 * Math.sqrt(lift));
+        if (depth) {
+          // Lay the soft footprint on the actual floor. Perspective narrows
+          // distant shadows, while height spreads and lightens the penumbra.
+          shade.position.set(x, groundAt(z), z);
+          shade.rotation.x = -pi / 2 - Math.atan(slope);
+          const spread = 1 + 0.42 * lift;
+          const { width, height } = shade.geometry.parameters;
+          shade.scale.set(spread, (spread * width) / height, 1);
+          const proximity = (z + depthLimit) / (2 * depthLimit);
+          uniforms.strength.value =
+            shade.userData.calibratedStrength *
+            (0.67 + 0.48 * proximity) *
+            (1 - 0.7 * Math.sqrt(lift));
+        } else {
+          shade.position.set(x, floorY(), 0);
+          shade.rotation.x = 0;
+          shade.scale.set(1 + lift * 0.36, 0.6 + lift * 0.14, 1);
+          uniforms.strength.value =
+            shade.userData.calibratedStrength * (1 - 0.91 * Math.sqrt(lift));
+        }
       });
       if (feedback > 0 && cooldown <= 0 && impact > 2.5) {
         ui.sound("bounce", Math.min(1, impact / 14));
