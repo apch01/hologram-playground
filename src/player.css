@@ -41,6 +41,10 @@
   width: 100%;
 }
 .hud h1 {
+  margin: 0;
+  letter-spacing: -0.055em;
+  line-height: 1.14;
+  font-weight: 750;
   font-size: 7.5cqw;
   margin-bottom: 1.6cqw;
 }
@@ -51,8 +55,14 @@
   color: #8e69ff;
 }
 .stage nav {
-  bottom: 5%;
-  gap: 2.2cqw;
+  --size: max(40px, 6.5cqw);
+  flex-direction: column;
+  top: 50%;
+  right: 1.6cqw;
+  left: auto;
+  transform: translateY(-50%);
+  gap: max(6px, 1.1cqw);
+  pointer-events: none;
   white-space: nowrap;
 }
 .stage button {
@@ -68,8 +78,8 @@
   background: #9677ff66;
 }
 .stage svg {
-  width: 5cqw;
-  height: 5cqw;
+  width: max(18px, 3cqw);
+  height: max(18px, 3cqw);
 }
 .settings {
   width: 88%;
@@ -93,4 +103,44 @@
   white-space: nowrap;
   background: #2b2449;
   color: white;
+}
+
+.stage nav button {
+  pointer-events: auto;
+  background: rgba(246, 245, 252, 0.68);
+  opacity: 0.7;
+  backdrop-filter: blur(5px);
+  width: var(--size);
+  height: var(--size);
+  min-width: 0;
+  padding: 0;
+}
+.dark .stage nav button {
+  background: rgba(38, 35, 49, 0.68);
+  border-color: #ffffff57;
+}
+.stage nav button:is(:active, :focus-visible, :hover) {
+  opacity: 1;
+  color: #6745ca;
+  background: #eee9ff;
+}
+.stage nav .scene-action {
+  height: auto;
+  min-height: calc(1.28 * var(--size));
+  border-radius: calc(0.36 * var(--size));
+  flex-direction: column;
+  font-size: calc(0.206 * var(--size));
+  font-weight: 800;
+  line-height: 1.12;
+  white-space: normal;
+  gap: 0.35em;
+}
+.scene-action span {
+  max-width: 92%;
+}
+@media (max-height: 480px) {
+  .settings {
+    bottom: 10%;
+    width: 74%;
+  }
 }

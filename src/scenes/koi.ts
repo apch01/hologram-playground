@@ -222,7 +222,7 @@ export function koi(parent: T.Group, i: number) {
     fish.position.y += bottom + top;
   }
   const shade = shadow(parent, 5.5);
-  shade.scale.y = 1.62;
+  shade.scale.y = 0.48;
   let phase = i * 2;
   return {
     fish,
@@ -248,12 +248,9 @@ export function koi(parent: T.Group, i: number) {
         );
       });
       contain();
-      shade.position.copy(fish.position);
-      shade.position.x += 0.13;
-      shade.position.y -= 0.34;
-      shade.position.z -= 1.45;
-      shade.rotation.z = fish.rotation.z;
-      shade.scale.x = fish.scale.x;
+      shade.position.x = fish.position.x * 0.85;
+      shade.scale.x =
+        fish.scale.x * (0.46 + 0.36 * Math.abs(cos(fish.rotation.z)));
     },
   };
 }

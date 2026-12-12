@@ -249,8 +249,8 @@ const bubbles: Factory = (root, ui) => {
           (y + 0.34 * cos(phase * 0.9) + 0.085 * sin(phase * 1.8)) * projection,
           z,
         );
-        shade.position.set(o.position.x, -5.65, z * 0.6 - 1);
-        shade.scale.setScalar(0.89 * o.scale.x);
+        shade.position.x = o.position.x / projection;
+        shade.scale.set(0.89 * o.scale.x, 0.63 * o.scale.x, 1);
       });
       for (const d of drops)
         if (d.life > 0) {

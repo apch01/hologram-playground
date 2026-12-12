@@ -151,7 +151,7 @@ const robot: Factory = (root, ui) => {
   });
 
   const shade = shadow(root, 6.9);
-  shade.position.y = -5.04;
+  shade.scale.y = 0.46;
   const reactions = ["Hello!", "Dance party!", "Liftoff!", "Wheee!"];
   let t = 0,
     start = -5,
@@ -161,7 +161,7 @@ const robot: Factory = (root, ui) => {
   return {
     pointer(type, x, y) {
       if (type === "down") {
-        if (Math.abs(x) > 3.8 || Math.abs(y) > 4.65) return;
+        if (Math.abs(x) > 3.8 || Math.abs(y + 1) > 5.1) return;
         mode = (mode + 1) % reactions.length;
         start = t;
         ui.status(reactions[mode]);
@@ -185,7 +185,7 @@ const robot: Factory = (root, ui) => {
         spin = mode === 3 ? a * a * (3 - 2 * a) : 0;
       const beat = sin(t * 9);
       bot.position.y =
-        -0.29 + 0.204 * sin(2 * t) + jump * 1.07 + dance * 0.22 * beat;
+        -1.16 + 0.204 * sin(2 * t) + jump * 1.07 + dance * 0.22 * beat;
       bot.rotation.set(
         -0.034,
         0.279 * sin(t * 1.34) + spin * 2 * pi,
@@ -229,7 +229,7 @@ const robot: Factory = (root, ui) => {
         jet.position.set(0, -1.108 - 0.465 * jet.scale.y, 0.18);
         jet.material.opacity = 0.68 * jump;
       }
-      shade.scale.setScalar(0.94 - bot.position.y * 0.18);
+      shade.scale.x = 0.82 - bot.position.y * 0.13;
     },
   };
 };

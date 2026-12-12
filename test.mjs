@@ -27,6 +27,15 @@ try {
     }
     frames(30);
     assert.ok(root.children.length);
+    const shadows = root.children.filter((o) => o.userData.shadow && o.visible);
+    assert.ok(shadows.length > 0);
+    for (const shade of shadows) {
+      const y = (shade.position.y * 18) / (18 - shade.position.z);
+      assert.ok(
+        Math.abs(y + 7.6) < 0.01,
+        demo.title + " shadow left the ground",
+      );
+    }
     if (demo.id === "bubble-pop") {
       const bubbles = root.children.filter(
         (o) => o.material?.isShaderMaterial && !o.userData.shadow,

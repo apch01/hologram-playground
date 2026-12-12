@@ -78,6 +78,9 @@ export function box(
     z,
   );
 }
+// With a 16-unit portrait frustum at z=0 this places the ground at
+// 97.5% of the display. Offset the height for perspective at other depths.
+export const floorY = (z = 0) => -7.6 * (1 - z / 18);
 export function shadow(p: T.Object3D, width: number) {
   const o = mesh(
     p,
@@ -93,6 +96,7 @@ export function shadow(p: T.Object3D, width: number) {
     }),
   );
   o.userData.shadow = true;
+  o.position.y = floorY();
   return o;
 }
 export function clean(o: T.Object3D) {
@@ -126,12 +130,12 @@ export const calibration: Factory = (root) => {
     marker.position.x *= 1 - i * 0.05;
   }
   const shade = shadow(root, 5.8);
-  shade.position.y = -1.9;
+  shade.scale.y = 0.48;
   return {
     update(_, t) {
       s.position.set(sin(t) * 0.65, 0.4 + 0.34 * sin(t * 2), 1.8 * cos(t));
       shade.position.x = s.position.x;
-      shade.scale.setScalar(1 - 0.15 * sin(t * 2));
+      shade.scale.x = 1 - 0.15 * sin(t * 2);
     },
   };
 };

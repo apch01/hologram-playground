@@ -48,13 +48,13 @@ const tower: Factory = (root, ui) => {
     2.7,
     0.17,
     0,
-    -4.8,
+    -6.73,
   );
   box(base, mat("#785bfe", 0.47, 0.19), 5.68, 0.13, 2.49, 0.065, 0, 0.216);
   box(base, mat("#2e2250", 0.65), 5.48, 0.16, 2.45, 0.08, 0, -0.26);
   const floor = shadow(root, 9);
-  floor.position.y = -5.4;
-  floor.scale.y = 0.62;
+  const firstY = base.position.y + 0.275 + h / 2;
+  floor.scale.y = 0.36;
   const lamps = Array.from({ length: 9 }, (_, i) => {
     const lamp = new T.MeshBasicMaterial({ color: "#807bbc" });
     box(base, lamp, 0.345, 0.081, 0.031, 0.015, (i - 4) * 0.525, 0, 1.35);
@@ -152,7 +152,10 @@ const tower: Factory = (root, ui) => {
       for (const { o, body } of blocks) {
         o.position.copy(body.translation());
         o.quaternion.copy(body.rotation());
-        if (!over && (o.position.y < -5.4 || Math.abs(o.rotation.z) > 0.7))
+        if (
+          !over &&
+          (o.position.y < base.position.y - 0.6 || Math.abs(o.rotation.z) > 0.7)
+        )
           finish(false);
       }
       const newest = blocks.at(-1);
@@ -162,7 +165,7 @@ const tower: Factory = (root, ui) => {
         !over &&
         last &&
         last.userData.falling &&
-        last.position.y < -4.13 + score * h + 0.06 &&
+        last.position.y < firstY + score * h + 0.06 &&
         newest.body.linvel().y > -2
       ) {
         hit.copy(last.position);
@@ -201,7 +204,7 @@ const tower: Factory = (root, ui) => {
       });
       if (over) return;
       if (!pending && last && (cooldown -= dt) <= 0) {
-        if (last.position.y < -4.13 + score * h - 0.26) {
+        if (last.position.y < firstY + score * h - 0.26) {
           finish(false);
           return;
         }

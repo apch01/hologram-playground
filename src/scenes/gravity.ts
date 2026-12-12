@@ -146,6 +146,7 @@ function toy(root: T.Group, i: number, r: number) {
 
 const gravity: Factory = (root, ui) => {
   const { world, step, dispose } = simulation(0);
+  const ground = -7.37;
   let on = false;
   function toggle() {
     ui.action(on ? "Gravity: on" : "Gravity: off");
@@ -153,13 +154,13 @@ const gravity: Factory = (root, ui) => {
   toggle();
   for (const k of [-1, 1]) {
     world.createCollider(
-      R.ColliderDesc.cuboid(0.25, 7, 3)
+      R.ColliderDesc.cuboid(0.25, 8, 3)
         .setTranslation(4.35 * k, 0, 0)
         .setRestitution(0.87),
     );
     world.createCollider(
       R.ColliderDesc.cuboid(5, 0.25, 3)
-        .setTranslation(0, 5.72 * k, 0)
+        .setTranslation(0, k < 0 ? ground - 0.25 : 5.72, 0)
         .setRestitution(0.87),
     );
   }
@@ -245,7 +246,7 @@ const gravity: Factory = (root, ui) => {
       const { body, r } = held;
       if (type === "move") {
         const nx = clamp(x + dx, r - 4.1, 4.1 - r),
-          ny = clamp(y + dy, r - 5.47, 5.47 - r);
+          ny = clamp(y + dy, r + ground, 5.47 - r);
         const f = 1000 / Math.max(17, now - prev);
         vx = clamp((nx - body.translation().x) * f, -19, 19);
         vy = clamp((ny - body.translation().y) * f, -19, 19);
@@ -261,12 +262,12 @@ const gravity: Factory = (root, ui) => {
     },
     update(dt, t) {
       step(dt);
-      items.forEach(({ body, o, shade }) => {
+      items.forEach(({ body, o, shade, r }) => {
         o.position.copy(body.translation());
         o.quaternion.copy(body.rotation());
-        const lift = clamp((o.position.y + 4.6) / 10, 0, 1);
-        shade.position.set(o.position.x, -5.46, -0.15);
-        shade.scale.set(1 + lift * 0.36, 0.81 + lift * 0.7, 1);
+        const lift = clamp((o.position.y - ground - r) / 12, 0, 1);
+        shade.position.x = o.position.x;
+        shade.scale.set(1 + lift * 0.36, 0.6 + lift * 0.14, 1);
         const uniforms = shade.material.uniforms;
         shade.userData.calibratedStrength ??= uniforms.strength.value;
         uniforms.strength.value =

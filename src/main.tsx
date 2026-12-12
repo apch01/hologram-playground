@@ -54,9 +54,10 @@ function Gallery() {
     <main>
       <header>
         <div className="wrap bar">
-          <div className="brand">
+          <h1 className="brand">
             <img src="/mark.svg" alt="" />
-          </div>
+            Hologram Playground
+          </h1>
           <nav>
             <button title="Calibration" onClick={() => go("/calibration")}>
               <SlidersHorizontal size={17} />
@@ -67,13 +68,6 @@ function Gallery() {
         </div>
       </header>
       <section className="wrap">
-        <h1>
-          Hologram Playground
-          <svg viewBox="0 0 44 44" fill="#b59aff" aria-hidden="true">
-            <path d="M17 6 Q18 22 33 23 Q18 25 17 41 Q15 25 1 23 Q15 22 17 6M34 0 Q35 9 43 10 Q35 11 34 20 Q33 11 25 10 Q33 9 34 0" />
-          </svg>
-        </h1>
-        <p>Choose an experience to start playing.</p>
         <div className="grid">
           {experiences.map(({ id, title, hint }, i) => (
             <a
@@ -86,16 +80,14 @@ function Gallery() {
                 }
               }}
             >
-              {["art", "preview"].map((c) => (
-                <div
-                  key={c}
-                  className={c}
-                  style={{
-                    backgroundPosition:
-                      (i % 3) * 50 + "% " + Math.floor(i / 3) * 100 + "%",
-                  }}
-                />
-              ))}
+              <div
+                className="preview"
+                aria-hidden="true"
+                style={{
+                  backgroundPosition:
+                    (i % 3) * 50 + "% " + Math.floor(i / 3) * 100 + "%",
+                }}
+              />
               <div className="caption">
                 <div>
                   <h2>{title}</h2>
@@ -144,10 +136,10 @@ function App() {
   }, []);
   const demo = experiences.find((d) => path === "/poc/" + d.id);
   useEffect(() => {
-    document.title =
-      (demo?.title ??
-        (path === "/calibration" ? "Calibration" : "Hologram Playground")) +
-      " · HoloLab";
+    const title = demo?.title ?? (path === "/calibration" ? "Calibration" : "");
+    document.title = title
+      ? title + " · Hologram Playground"
+      : "Hologram Playground";
   }, [path]);
   if (!demo && path != "/calibration") return <Gallery />;
   return (

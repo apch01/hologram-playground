@@ -3,6 +3,7 @@ import {
   mesh,
   group,
   shadow,
+  floorY,
   pi,
   sin,
   cos,
@@ -254,8 +255,13 @@ const garden: Factory = (root, ui) => {
       grow(x: number, y: number, time: number) {
         birth = time;
         o.visible = shade.visible = true;
-        o.position.set(clamp(x, -2.57, 2.57), -5.14, 0.63 * cos(i * 5));
-        height = clamp(y - o.position.y, 1.48, 8.52);
+        const z = 0.63 * cos(i * 5);
+        o.position.set(clamp(x, -2.57, 2.57), floorY(z), z);
+        height = clamp(
+          y * (1 - z / 18) - o.position.y,
+          1.48,
+          3.38 - o.position.y,
+        );
         shade.position.copy(o.position);
       },
       update(t: number) {

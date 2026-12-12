@@ -7,7 +7,14 @@ import {
 } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { House, RotateCcw } from "lucide-react";
+import {
+  House,
+  RotateCcw,
+  Eraser,
+  ArrowDownToLine,
+  Orbit,
+  Play,
+} from "lucide-react";
 import { Fullscreen } from "./main";
 import type { Demo } from "./registry";
 import {
@@ -211,6 +218,14 @@ export default function Player({
     );
     if (type === "up" || type === "cancel") finger.current = -1;
   }
+  const ActionIcon =
+    demo?.id === "gravity"
+      ? action === "Gravity: on"
+        ? ArrowDownToLine
+        : Orbit
+      : demo?.id === "garden"
+        ? Eraser
+        : Play;
   if (error) throw Error("Could not load module");
   return (
     <div
@@ -281,7 +296,7 @@ export default function Player({
             ))}
           </div>
         )}
-        <nav>
+        <nav aria-label="Scene controls">
           {!kiosk && (
             <button title="Home" onClick={home}>
               <House />
@@ -289,11 +304,15 @@ export default function Player({
           )}
           {action && (
             <button
+              title={action}
+              aria-label={action}
+              className="scene-action"
               onClick={() =>
                 game.current?.action ? game.current.action() : restart()
               }
             >
-              {action}
+              <ActionIcon />
+              <span>{action}</span>
             </button>
           )}
           {!kiosk && (
