@@ -17,7 +17,9 @@ try {
       status,
       action,
       t = 0;
+    const sounds = [];
     const game = build(root, {
+      sound: (effect, value) => sounds.push([effect, value]),
       score: (v) => (score = v),
       status: (v) => (status = v),
       action: (v) => (action = v),
@@ -28,7 +30,8 @@ try {
     frames(30);
     assert.ok(root.children.length);
     const shadows = root.children.filter((o) => o.userData.shadow && o.visible);
-    assert.ok(shadows.length > 0);
+    if (demo.id !== "aquarium") assert.ok(shadows.length > 0);
+    assert.equal(sounds.length, 0, "idle scenes should be silent");
     for (const shade of shadows) {
       const y = (shade.position.y * 18) / (18 - shade.position.z);
       assert.ok(
@@ -46,35 +49,38 @@ try {
           .size,
         bubbles.length,
       );
-      const p = bubbles[0].position;
-      game.pointer("down", (p.x * 18) / (18 - p.z), (p.y * 18) / (18 - p.z));
-      assert.equal(score, 1);
-      assert.equal(bubbles.filter((o) => !o.visible).length, 1);
-      game.pointer("move", 0, 0);
-      game.pointer("up", 0, 0);
-      game.pointer("down", 4, 7);
-      assert.equal(score, 1);
-      frames(105);
-      assert.ok(bubbles.every((o) => o.visible));
-      // Align two centers on the same sightline. The first hit must not
-      // remove the rear bubble, even when the spheres touch.
-      bubbles.slice(2).forEach((o) => o.position.set(3, 3, 0));
-      bubbles[0].position.set(0, 0, -1);
-      bubbles[1].position.set(0, 0, 2);
-      game.pointer("down", 0, 0);
-      assert.equal(score, 2);
-      assert.deepEqual(
-        bubbles.filter((o) => !o.visible),
-        [bubbles[1]],
-      );
+      // A hit at the origin should include its neighbors on the projected
+      // screen, but not a second generation or an already popped bubble.
+      bubbles.forEach((o) => o.position.set(4, 6, 0));
+      bubbles[0].position.set(0, 0, 0);
+      bubbles[1].position.set(2.55, 0, 0);
+      bubbles[2].position.set(-2.4, 0, 0);
+      bubbles[3].position.set(4, 0, 0);
       game.pointer("down", 0, 0);
       assert.equal(score, 3);
-      assert.equal(bubbles[0].visible, false);
+      assert.equal(bubbles.filter((o) => !o.visible).length, 3);
+      assert.ok(bubbles[3].visible);
+      assert.deepEqual(sounds, [["pop", 3]]);
+      game.pointer("move", 4, 0);
+      game.pointer("up", 4, 0);
+      game.pointer("down", 0, 0);
+      assert.equal(score, 3);
+      game.pointer("down", 4, 0);
+      assert.equal(score, 4);
+      assert.deepEqual(sounds.at(-1), ["pop", 1]);
+      frames(105);
+      assert.ok(bubbles.every((o) => o.visible));
     } else if (demo.id === "aquarium") {
       const spines = root.children
         .filter((o) => o.isGroup)
         .map((o) => o.children.find((c) => c.isSkinnedMesh).skeleton);
       assert.equal(spines.length, 3);
+      assert.equal(shadows.length, 0);
+      for (const spine of spines) {
+        const fish = spine.bones[0].parent.parent;
+        const shade = fish.children.find((o) => o.userData.shadow);
+        assert.ok(shade?.isSkinnedMesh && shade.skeleton === spine);
+      }
       const pos = new Vector3();
       // Follow edge taps and ensure each spine stays on stage.
       for (let tick = 0; tick < 900; tick++) {
@@ -119,6 +125,18 @@ try {
       }
     }
     frames(120);
+    const expected = {
+      "bubble-pop": "pop",
+      aquarium: "feed",
+      robot: "robot",
+      garden: "bloom",
+      tower: "land",
+      gravity: "gravity",
+    };
+    assert.ok(
+      sounds.some(([cue]) => cue === expected[demo.id]),
+      demo.title + " missing effect",
+    );
     root.traverse((o) =>
       assert.ok(o.position.toArray().every(Number.isFinite)),
     );

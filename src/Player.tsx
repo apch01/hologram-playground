@@ -28,6 +28,8 @@ import {
   type Input,
 } from "./studio";
 import "./player.css";
+import { SoundButton } from "./SoundButton";
+import { unlockSound, playSound, stopSounds } from "./sound";
 
 const defaults = { black: false, brightness: 100, shadow: 100 };
 type Settings = typeof defaults;
@@ -76,6 +78,7 @@ function Stage({
     elapsed.current = 0;
     return () => {
       game.current = undefined;
+      stopSounds();
       current.dispose?.();
       clean(root);
     };
@@ -150,6 +153,7 @@ export default function Player({
     status: write,
     action: label,
     score: points,
+    sound: playSound,
   });
   const kiosk =
     !!demo && new URLSearchParams(location.search).get("kiosk") === "1";
@@ -230,7 +234,10 @@ export default function Player({
   return (
     <div
       className={"studio " + (settings.black ? "dark" : "")}
+      onPointerUpCapture={unlockSound}
+      onKeyDownCapture={unlockSound}
       onPointerDownCapture={() => {
+        unlockSound();
         last.current = Date.now();
         warn(0);
       }}
@@ -302,6 +309,7 @@ export default function Player({
               <House />
             </button>
           )}
+          <SoundButton />
           {action && (
             <button
               title={action}

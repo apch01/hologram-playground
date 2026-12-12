@@ -320,6 +320,7 @@ const garden: Factory = (root, ui) => {
   ui.action("Clear");
   return {
     action() {
+      ui.sound("clear");
       root.children.forEach((o) => (o.visible = false));
       bugs.forEach((o) => {
         o.birth = -20;
@@ -329,10 +330,14 @@ const garden: Factory = (root, ui) => {
       b = 0;
     },
     pointer(type, x, y) {
-      if (type === "down") blooms[n++ % blooms.length].grow(x, y, t);
+      if (type === "down") {
+        ui.sound("bloom", n);
+        blooms[n++ % blooms.length].grow(x, y, t);
+      }
       if (type === "move" && t - last > 0.14) {
         Object.assign(bugs[b++ % bugs.length], { x, y, birth: t, idle: false });
         last = t;
+        if (b % 2 === 1) ui.sound("flutter");
       }
     },
     update(_, time) {

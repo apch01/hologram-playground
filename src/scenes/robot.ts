@@ -165,6 +165,7 @@ const robot: Factory = (root, ui) => {
         mode = (mode + 1) % reactions.length;
         start = t;
         ui.status(reactions[mode]);
+        ui.sound("robot", mode);
       }
       if (type === "down" || type === "move") {
         lookX = clamp(x / 3.5, -1, 1);

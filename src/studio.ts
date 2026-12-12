@@ -1,3 +1,4 @@
+import type { Effect } from "./sound";
 import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 export { T };
@@ -10,6 +11,7 @@ export type Controls = {
   status: (text: string) => void;
   action: (text: string) => void;
   score: (n: number) => void;
+  sound: (effect: Effect, value?: number) => void;
 };
 export type Input = "down" | "move" | "up" | "cancel";
 export type Game = {

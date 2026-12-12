@@ -1,4 +1,4 @@
-import { T, mesh, mat, ball, group, sin, cos, pi, shadow } from "../studio";
+import { T, mesh, mat, ball, group, sin, cos, pi } from "../studio";
 
 // Texture registrations in the three rows of the dorsal albedo atlas.
 const patterns = [
@@ -129,6 +129,7 @@ export function koi(parent: T.Group, i: number) {
     fish.add(part);
     part.bind(skeleton);
     part.frustumCulled = false;
+    return part;
   }
   rig(body, skin, true);
   const tail = surface(26, 48, (u, v) => {
@@ -221,8 +222,52 @@ export function koi(parent: T.Group, i: number) {
     fish.position.x += left + right;
     fish.position.y += bottom + top;
   }
-  const shade = shadow(parent, 5.5);
-  shade.scale.y = 0.48;
+  // Project a soft silhouette from the same spine that bends the body.
+  // Apply the offset in view space so "below" stays down during every turn.
+  const silhouette = new T.PlaneGeometry(5.55, 2.1, 56, 2).translate(
+    -0.46,
+    0,
+    0,
+  );
+  const shade = rig(
+    silhouette,
+    new T.ShaderMaterial({
+      uniforms: { strength: { value: 1 } },
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      forceSinglePass: true,
+      vertexShader: `
+      #include <skinning_pars_vertex>
+      varying vec2 vUv;
+      void main(){
+        vUv=uv;
+        #include <skinbase_vertex>
+        #include <begin_vertex>
+        #include <skinning_vertex>
+        vec4 view=modelViewMatrix*vec4(transformed,1.);
+        view.y-=.36;
+        gl_Position=projectionMatrix*view;
+        // Place it behind all three fish without changing perspective.
+        gl_Position.z=.999*gl_Position.w;
+      }
+    `,
+      fragmentShader: `
+      uniform float strength;
+      varying vec2 vUv;
+      void main(){
+        float x=vUv.x;
+        float width=.23+.21*smoothstep(.2,.52,x)+.17*(1.-smoothstep(.09,.23,x));
+        float body=1.-smoothstep(.77,1.,x);
+        float density=smoothstep(.01,.18,x)*body*(.52+.48*smoothstep(.21,.43,x));
+        float blur=exp(-pow(abs(vUv.y-.5)/width,2.)*3.);
+        gl_FragColor=vec4(.035,.08,.16,.29*blur*density*strength);
+      }
+    `,
+    }),
+  );
+  shade.userData.shadow = true;
+  shade.renderOrder = -1;
   let phase = i * 2;
   return {
     fish,
@@ -248,9 +293,6 @@ export function koi(parent: T.Group, i: number) {
         );
       });
       contain();
-      shade.position.x = fish.position.x * 0.85;
-      shade.scale.x =
-        fish.scale.x * (0.46 + 0.36 * Math.abs(cos(fish.rotation.z)));
     },
   };
 }

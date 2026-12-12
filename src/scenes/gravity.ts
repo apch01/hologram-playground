@@ -147,7 +147,9 @@ function toy(root: T.Group, i: number, r: number) {
 const gravity: Factory = (root, ui) => {
   const { world, step, dispose } = simulation(0);
   const ground = -7.37;
-  let on = false;
+  let on = false,
+    feedback = 0,
+    cooldown = 0;
   function toggle() {
     ui.action(on ? "Gravity: on" : "Gravity: off");
   }
@@ -197,7 +199,13 @@ const gravity: Factory = (root, ui) => {
           ? R.ColliderDesc.roundCuboid(0.79, 0.79, 0.79, 0.21)
           : R.ColliderDesc.ball(r),
       );
-    return { o, r, body, shade: shadow(root, 3.4 * r) };
+    return {
+      o,
+      r,
+      body,
+      lastVelocity: new T.Vector2(),
+      shade: shadow(root, 3.4 * r),
+    };
   });
   const focus = mesh(
     root,
@@ -219,6 +227,9 @@ const gravity: Factory = (root, ui) => {
     dispose,
     action() {
       on = !on;
+      ui.sound("gravity", Number(on));
+      feedback = 6;
+      cooldown = 0.08;
       world.gravity = { x: 0, y: on ? -13 : 0, z: 0 };
       items.forEach(({ body }) =>
         body.setLinvel(
@@ -236,6 +247,8 @@ const gravity: Factory = (root, ui) => {
             Math.hypot(o.position.x - x, o.position.y - y) < r + 0.18,
         );
         if (!held) return;
+        ui.sound("grab");
+        feedback = 0;
         dx = held.o.position.x - x;
         dy = held.o.position.y - y;
         held.body.setBodyType(R.RigidBodyType.KinematicPositionBased, true);
@@ -258,11 +271,24 @@ const gravity: Factory = (root, ui) => {
         body.setLinvel({ x: vx, y: vy, z: 0 }, true);
         body.setAngvel({ x: -vy * 0.43, y: vx * 0.46, z: -vx * 0.51 }, true);
         held = undefined;
+        feedback = type === "up" ? 5 : 0;
+        cooldown = 0.08;
       }
     },
     update(dt, t) {
       step(dt);
-      items.forEach(({ body, o, shade, r }) => {
+      // Use the strongest sudden change in velocity per frame for a single
+      // impact sound. Ignore idle drift, resting contacts and held objects.
+      feedback -= dt;
+      cooldown -= dt;
+      let impact = 0;
+      items.forEach(({ body, o, shade, r, lastVelocity }) => {
+        const v = body.linvel();
+        impact = Math.max(
+          impact,
+          Math.hypot(v.x - lastVelocity.x, v.y - lastVelocity.y),
+        );
+        lastVelocity.set(v.x, v.y);
         o.position.copy(body.translation());
         o.quaternion.copy(body.rotation());
         const lift = clamp((o.position.y - ground - r) / 12, 0, 1);
@@ -273,6 +299,10 @@ const gravity: Factory = (root, ui) => {
         uniforms.strength.value =
           shade.userData.calibratedStrength * (1 - 0.91 * Math.sqrt(lift));
       });
+      if (feedback > 0 && cooldown <= 0 && impact > 2.5) {
+        ui.sound("bounce", Math.min(1, impact / 14));
+        cooldown = 0.11;
+      }
       if (held) {
         focus.position.copy(held.o.position);
         focus.position.z = -0.2;

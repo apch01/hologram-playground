@@ -220,3 +220,12 @@ small {
   gap: 16px;
   text-align: center;
 }
+
+@media (max-width: 440px) {
+  .brand {
+    font-size: 4.85vw;
+  }
+  .bar nav {
+    gap: 4px;
+  }
+}

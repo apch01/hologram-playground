@@ -120,6 +120,7 @@ const tower: Factory = (root, ui) => {
     score = 0;
   function finish(win: boolean) {
     over = true;
+    ui.sound(win ? "win" : "fall");
     ui.action("Play again");
     ui.status(win ? "Perfect tower!" : "Tower down!");
     if (pending) pending.visible = false;
@@ -128,6 +129,7 @@ const tower: Factory = (root, ui) => {
     dispose,
     pointer(type) {
       if (type !== "down" || !pending || over) return;
+      ui.sound("drop");
       const { x, y } = pending.position;
       const body = world.createRigidBody(
         R.RigidBodyDesc.dynamic()
@@ -170,6 +172,7 @@ const tower: Factory = (root, ui) => {
       ) {
         hit.copy(last.position);
         hitTime = t;
+        ui.sound("land", score);
         last.userData.falling = false;
       }
       const age = t - hitTime;

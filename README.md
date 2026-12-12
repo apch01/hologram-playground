@@ -12,11 +12,11 @@ Use Node 22.12+ or 24, npm ci, then npm run dev. Run npm test for scene simulati
 
 1. Set the display to portrait (1080 × 1920 or 2160 × 3840). Open /calibration. Check the reference sphere, shadows and depth markers on the actual unit. Compare white and black at the intended viewing distance. Brightness changes lighting on the subjects. Reset restores the defaults.
 2. Open / and select fullscreen. Choose a tile or open /poc/bubble-pop, /poc/aquarium, /poc/robot, /poc/gravity, /poc/tower or /poc/garden directly. A touch screen or mouse is required to play.
-3. Use the translucent controls at the middle of the right edge to return home, restart or enter fullscreen. After 55 idle seconds a prompt appears. At 60 seconds the gallery returns. For a dedicated installation, append ?kiosk=1 to a scene URL and use the browser's kiosk mode. This hides navigation and restarts that scene after inactivity. Settings and high scores are local to this browser.
+3. Use the translucent controls at the middle of the right edge to return home, restart or enter fullscreen. The speaker button in the gallery and every scene switches effects on or off across the playground, including kiosk mode. Sound defaults to on and starts after interaction. The setting persists across visits on this browser. After 55 idle seconds a prompt appears. At 60 seconds the gallery returns. For a dedicated installation, append ?kiosk=1 to a scene URL and use the browser's kiosk mode. This hides navigation and restarts that scene after inactivity. Settings and high scores are local to this browser.
 
 ## Scene details
 
-Bubble Pop uses a single camera ray for each tap. If bubbles overlap, only the nearest visible surface scores. Magic Aquarium uses a generated scale texture atlas on three animated 3D koi. The texture coordinates in `src/scenes/koi.ts` correspond to the rows of `public/koi.webp`. Keep the atlas dimensions and fish alignment when replacing that asset.
+Bubble Pop starts from the nearest tapped bubble and bursts its immediate neighbors, scoring once per bubble. Magic Aquarium uses a generated scale texture atlas on three animated 3D koi. Each koi casts a soft shadow just below its own animated spine. The texture coordinates in `src/scenes/koi.ts` correspond to the rows of `public/koi.webp`. Keep the atlas dimensions and fish alignment when replacing that asset.
 
 ## Adding a scene
 
@@ -35,4 +35,4 @@ const example: Factory = (root, ui) => {
 export default example
 ```
 
-At z=0, x ranges from −4.5 to 4.5 and y from −8 to 8. Reserve the top for instructions and the center right edge for controls. The shadow helper puts the ground at 97.5% of the display height. Use floorY(z) to align objects at other depths. Keep targets within reach and allow for perspective at positive z. Use seconds for animation. Keep idle motion subtle, wait for input to start scoring and support both backgrounds. The stage releases geometry and materials. Return dispose for other resources. Test touch, restart, inactivity, shadows and sustained frame rate on hardware before exhibition.
+At z=0, x ranges from −4.5 to 4.5 and y from −8 to 8. Reserve the top for instructions and the center right edge for controls. For floor-based scenes, the shadow helper puts the ground at 97.5% of the display height. Use floorY(z) to align objects at other depths. Keep targets within reach and allow for perspective at positive z. Use seconds for animation. Keep idle motion subtle, wait for input to start scoring and support both backgrounds. The stage releases geometry and materials. Return dispose for other resources. Test touch, restart, inactivity, shadows and sustained frame rate on hardware before exhibition.

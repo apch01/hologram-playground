@@ -164,11 +164,22 @@ const bubbles: Factory = (root, ui) => {
     t = 0;
   ui.score(0);
   const bead = new T.SphereGeometry(0.067, 10, 8);
-  const drops = Array.from({ length: 72 }, () => {
-    const o = mesh(root, bead, mat("#fff", 0.32, 0.14));
-    o.visible = false;
-    return { o, v: new T.Vector3(), life: 0 };
-  });
+  // A cluster can release up to 180 droplets. Batch them into one draw.
+  const drops = Array.from({ length: films.length * 18 }, () => ({
+    position: new T.Vector3(),
+    v: new T.Vector3(),
+    color: new T.Color(),
+    life: 0,
+  }));
+  const spray = new T.InstancedMesh(
+    bead,
+    mat("#fff", 0.32, 0.14),
+    drops.length,
+  );
+  spray.count = 0;
+  spray.frustumCulled = false;
+  const transform = new T.Matrix4();
+  root.add(spray);
   let index = 0;
   const spheres = films.map(({ radius, body, flash, flow }, i) => {
     const skin = new T.ShaderMaterial({
@@ -192,16 +203,16 @@ const bubbles: Factory = (root, ui) => {
     const s = spheres[i];
     s.next = t + 1.15;
     s.o.visible = s.shade.visible = false;
-    ui.score(++score);
+
     for (let k = 0; k < 18; k++) {
       const d = drops[index++ % drops.length];
-      d.o.visible = true;
+
       d.life = 0.55;
-      d.o.material.color.set(k % 2 ? films[i].body : films[i].flash);
+      d.color.set(k % 2 ? films[i].body : films[i].flash);
       const a = k * 2.4;
-      d.o.position.copy(s.o.position);
-      d.o.position.x += 0.54 * s.radius * cos(a);
-      d.o.position.y += 0.54 * s.radius * sin(a);
+      d.position.copy(s.o.position);
+      d.position.x += 0.54 * s.radius * cos(a);
+      d.position.y += 0.54 * s.radius * sin(a);
       d.v
         .set(cos(a) * 3.3, sin(a) * 3.3, Math.random() * 5)
         .multiplyScalar(0.45 + Math.random());
@@ -214,6 +225,9 @@ const bubbles: Factory = (root, ui) => {
   const bounds = new T.Sphere();
   const hit = new T.Vector3();
   return {
+    dispose() {
+      spray.dispose();
+    },
     pointer(type, x, y) {
       if (type !== "down") return;
       ray.direction.set(x, y, -ray.origin.z).normalize();
@@ -229,7 +243,29 @@ const bubbles: Factory = (root, ui) => {
           nearest = distance;
         }
       });
-      if (best >= 0) pop(best);
+      if (best < 0) return;
+      const center = spheres[best];
+      const project = (z: number) => ray.origin.z / (ray.origin.z - z);
+      const f = project(center.o.position.z);
+      const radius = center.radius * center.o.scale.x * f;
+      pop(best);
+      let count = 1;
+      // Just the original blast radius. Neighbors don't set off a second wave.
+      spheres.forEach(({ o, radius: r }, i) => {
+        if (!o.visible || !o.scale.x) return;
+        const g = project(o.position.z);
+        const distance = Math.hypot(
+          center.o.position.x * f - o.position.x * g,
+          center.o.position.y * f - o.position.y * g,
+        );
+        if (distance < radius + r * o.scale.x * g + 1.1) {
+          pop(i);
+          count++;
+        }
+      });
+      score += count;
+      ui.score(score);
+      ui.sound("pop", count);
     },
     update(dt, time) {
       t = time;
@@ -252,14 +288,22 @@ const bubbles: Factory = (root, ui) => {
         shade.position.x = o.position.x / projection;
         shade.scale.set(0.89 * o.scale.x, 0.63 * o.scale.x, 1);
       });
-      for (const d of drops)
-        if (d.life > 0) {
-          d.life -= dt;
-          d.v.y -= 8 * dt;
-          d.o.position.addScaledVector(d.v, dt);
-          d.o.scale.setScalar(Math.max(0, d.life * 2));
-          d.o.visible = d.life > 0;
-        }
+      spray.count = 0;
+      for (const d of drops) {
+        if (d.life <= 0) continue;
+        d.life -= dt;
+        if (d.life <= 0) continue;
+        d.v.y -= 8 * dt;
+        d.position.addScaledVector(d.v, dt);
+        const size = d.life * 2;
+        transform.makeScale(size, size, size).setPosition(d.position);
+        spray.setMatrixAt(spray.count, transform);
+        spray.setColorAt(spray.count++, d.color);
+      }
+      if (spray.count) {
+        spray.instanceMatrix.needsUpdate = true;
+        spray.instanceColor!.needsUpdate = true;
+      }
     },
   };
 };

@@ -11,7 +11,7 @@ import {
 } from "../studio";
 import { koi } from "./koi";
 
-const aquarium: Factory = (root) => {
+const aquarium: Factory = (root, ui) => {
   const school = [0, 1, 2].map((i) => {
     const specimen = koi(root, i);
     const { fish } = specimen;
@@ -39,6 +39,7 @@ const aquarium: Factory = (root) => {
   });
   let time = 0,
     tap = -10,
+    lastRipple = -10,
     down = false,
     tx = 0,
     ty = 0;
@@ -49,6 +50,13 @@ const aquarium: Factory = (root) => {
     pointer(type, x, y) {
       down = type === "down" || type === "move";
       if (type === "cancel") return;
+      if (type === "down") {
+        ui.sound("feed");
+        lastRipple = time;
+      } else if (type === "move" && time - lastRipple > 0.3) {
+        ui.sound("ripple");
+        lastRipple = time;
+      }
       tx = clamp(x, -3.4, 3.4);
       ty = clamp(y, -4.2, 4.2);
       if (type === "down" || type === "move") tap = time;
