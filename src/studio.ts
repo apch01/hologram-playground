@@ -19,6 +19,7 @@ export type Game = {
   update: (dt: number, t: number) => void;
   pointer?: (type: Input, x: number, y: number) => void;
   action?: () => void;
+  setWater?: (options: import("./aquariumOptions").WaterOptions) => void;
   setDepth?: (enabled: boolean) => void;
   dispose?: () => void;
 };

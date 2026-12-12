@@ -106,6 +106,41 @@ try {
       frames(105);
       assert.ok(bubbles.every((o) => o.visible));
     } else if (demo.id === "aquarium") {
+      const { backgrounds, stillWater } = await server.ssrLoadModule(
+        "/src/aquariumOptions.ts",
+      );
+      const bed = root.children.find((o) => o.material?.uniforms?.bed);
+      const [rings, bubbles] = root.children.filter((o) => o.isInstancedMesh);
+      assert.equal(stillWater.background, "white");
+      assert.ok(!bed.visible && !rings.visible && !bubbles.visible);
+      for (const background of Object.keys(backgrounds)) {
+        for (let mask = 0; mask < 16; mask++) {
+          const options = {
+            background,
+            waves: Boolean(mask & 1),
+            sunlight: Boolean(mask & 2),
+            rain: Boolean(mask & 4),
+            bubbles: Boolean(mask & 8),
+          };
+          game.setWater(options);
+          frames(1);
+          const uniforms = bed.material.uniforms;
+          assert.equal(uniforms.white.value, background === "white");
+          assert.equal(
+            bed.visible,
+            options.waves ||
+              options.sunlight ||
+              !["white", "black"].includes(background),
+          );
+          assert.equal(uniforms.waves.value, options.waves);
+          assert.equal(uniforms.sunlight.value, options.sunlight);
+          assert.equal(rings.visible, options.rain);
+          assert.equal(bubbles.visible, options.bubbles);
+        }
+      }
+      game.setWater(stillWater);
+      frames(1);
+      assert.ok(!bed.visible && !rings.visible && !bubbles.visible);
       const spines = root.children
         .filter((o) => o.isGroup)
         .map((o) => o.children.find((c) => c.isSkinnedMesh).skeleton);
@@ -117,8 +152,11 @@ try {
         assert.ok(shade?.isSkinnedMesh && shade.skeleton === spine);
       }
       game.pointer("down", 0, 0);
+      frames(1);
+      assert.equal(rings.count, 1);
       game.pointer("move", 0, -8);
       frames(210);
+      assert.equal(rings.count, 0);
       const food = root.children.filter(
         (o) => o.geometry?.type === "SphereGeometry",
       );

@@ -30,7 +30,9 @@ Use Node 22.12+ or 24, npm ci, then npm run dev. Run npm test for scene simulati
 
 The camera loads the [MediaPipe Pose Landmarker Lite model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) from `public/pose-lite.task`. The npm build and dev scripts copy the [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) runtime into `public/tracking` so all assets are served locally. See the [Apache 2.0 license](public/mediapipe-license.txt).
 
-**Magic Aquarium** lets visitors hold and drag food to the lower edge. It uses a generated scale texture atlas on three animated 3D koi. Each koi casts a soft shadow just below its own animated spine. The texture coordinates in `src/scenes/koi.ts` correspond to the rows of `public/koi.webp`. Keep the atlas dimensions and fish alignment when replacing that asset.
+**Magic Aquarium** opens on white with ambient effects off. The **Water** menu on the right lets visitors choose White, Koi Pond, Lagoon, Moonlight or Black and independently toggle Waves, Sunlight, Rain and Bubbles. **Clear effects** keeps the background. **Reset** restores the white studio. The kiosk idle reset retains the current mix. Tap or drag food all the way to the lower edge to make ripples and guide the fish.
+
+The aquarium uses a generated scale texture atlas on three animated 3D koi. Each koi casts a soft shadow just below its own animated spine. The texture coordinates in `src/scenes/koi.ts` correspond to the rows of `public/koi.webp`. Keep the atlas dimensions and fish alignment when replacing that asset.
 
 ## Adding a scene
 

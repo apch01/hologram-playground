@@ -228,3 +228,139 @@
 .mimic ~ .warning {
   bottom: 4%;
 }
+
+.scenic .hud {
+  color: white;
+  top: 0;
+  padding: 8.89cqw 0 11cqw;
+  text-shadow: 0 0.25cqw 1cqw #00152280;
+  background: linear-gradient(#042036a3, #04203656 58%, transparent);
+}
+.scenic .stage nav button {
+  opacity: 0.94;
+  background: #ffffffe0;
+}
+.stage nav button[aria-expanded="true"] {
+  opacity: 1;
+  background: #6c48ce;
+  color: white;
+}
+.water-panel {
+  position: absolute;
+  right: max(54px, 10.5cqw);
+  top: 50%;
+  transform: translateY(-50%);
+  width: min(79cqw, calc(100% - 62px));
+  padding: 3.7cqw;
+  background: #ffffffef;
+  backdrop-filter: blur(14px);
+  color: #18152a;
+  box-shadow:
+    0 2cqw 9cqw #120e302b,
+    0 0 0 1px #33245a14;
+  border-radius: 5cqw;
+}
+.water-panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.water-panel h2 {
+  margin: 0;
+  font-size: 4.05cqw;
+  letter-spacing: -0.04em;
+}
+.water-panel button {
+  background: transparent;
+  border: 0;
+  min-width: 0;
+  gap: 1.5cqw;
+  font-size: 3cqw;
+  padding: 0;
+}
+.water-panel header button {
+  height: max(8cqw, 34px);
+  min-width: 8cqw;
+  color: #675594;
+}
+.water-choices {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1cqw;
+  margin: 2cqw 0 3cqw;
+}
+.water-choices button {
+  flex-direction: column;
+  height: auto;
+  font-size: 2.53cqw;
+  white-space: nowrap;
+  font-weight: 750;
+  border-radius: 2cqw;
+}
+.water-choices button span {
+  width: 96%;
+  height: 14cqw;
+  box-shadow: inset 0 0 0 1px #45357230;
+  border-radius: 2.5cqw;
+  display: grid;
+  place-items: center;
+}
+.water-choices [data-scene="pond"] {
+  background-size: 255%;
+  background-position: left bottom;
+}
+.water-choices [data-scene="lagoon"] {
+  background-size: 215%;
+  background-position: left top;
+}
+.water-choices [data-scene="moon"] {
+  background-size: 240%;
+  background-position: right bottom;
+}
+.water-choices button[aria-pressed="true"] span {
+  outline: 0.56cqw solid #7546df;
+  outline-offset: 0.3cqw;
+}
+.water-choices svg {
+  border-radius: 50%;
+  padding: 0.65cqw;
+  background: #7546df;
+  color: white;
+  stroke-width: 3;
+  width: 5cqw;
+  height: 5cqw;
+}
+.water-effects {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.7cqw;
+  margin-top: 1.5cqw;
+}
+.water-effects button {
+  padding: 0 2.6cqw;
+  height: max(10.7cqw, 40px);
+  background: #efedf6;
+  border-radius: 3cqw;
+}
+.water-effects button[aria-pressed="true"] {
+  background: #6945cc;
+  color: white;
+}
+.water-effects span {
+  margin-left: auto;
+  width: 4.5cqw;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid #897fa77a;
+}
+.water-effects button[aria-pressed="true"] span {
+  background: white;
+  color: #6945cc;
+}
+.water-effects span svg {
+  width: 3.4cqw;
+  height: 3.4cqw;
+  stroke-width: 3;
+}

@@ -1,17 +1,9 @@
-import {
-  T,
-  mesh,
-  mat,
-  ball,
-  sin,
-  cos,
-  pi,
-  clamp,
-  type Factory,
-} from "../studio";
+import { T, mat, ball, sin, cos, pi, clamp, type Factory } from "../studio";
+import { waterSurface } from "./water";
 import { koi } from "./koi";
 
 const aquarium: Factory = (root, ui) => {
+  const water = waterSurface(root);
   const school = [0, 1, 2].map((i) => {
     const specimen = koi(root, i);
     const { fish } = specimen;
@@ -27,16 +19,6 @@ const aquarium: Factory = (root, ui) => {
     p.visible = false;
     return p;
   });
-  const rings = [0, 1, 2].map(() => {
-    const m = new T.MeshBasicMaterial({
-      color: "#65b7d3",
-      transparent: true,
-      depthWrite: false,
-    });
-    const rim = mesh(root, new T.RingGeometry(0.98, 1, 72), m);
-    rim.visible = false;
-    return rim;
-  });
   let time = 0,
     tap = -10,
     lastRipple = -10,
@@ -44,35 +26,28 @@ const aquarium: Factory = (root, ui) => {
     tx = 0,
     ty = 0;
   return {
+    setWater: water.configure,
     dispose() {
+      water.dispose();
       school.forEach((s) => s.dispose());
     },
     pointer(type, x, y) {
       down = type === "down" || type === "move";
       if (type === "cancel") return;
-      if (type === "down") {
-        ui.sound("feed");
-        lastRipple = time;
-      } else if (type === "move" && time - lastRipple > 0.3) {
-        ui.sound("ripple");
-        lastRipple = time;
-      }
       tx = clamp(x, -3.4, 3.4);
       ty = clamp(y, -7.88, 4.2);
+      if (type === "down" || (type === "move" && time - lastRipple > 0.3)) {
+        water.touch(tx, ty, time);
+        ui.sound(type === "down" ? "feed" : "ripple");
+        lastRipple = time;
+      }
       tap = time;
     },
     update(dt, t) {
       time = t;
       const age = t - tap;
       const follow = down || age < 3.55;
-      rings.forEach((ring, j) => {
-        const d = age - j * 0.22;
-        ring.visible = d > 0 && d < 1.7;
-        if (!ring.visible) return;
-        ring.position.set(tx, ty, 0);
-        ring.scale.setScalar(0.24 + 1.45 * d);
-        ring.material.opacity = 0.48 * (1 - d / 1.7);
-      });
+      water.update(t);
       food.forEach((p, j) => {
         const foodAge = down ? 0 : age;
         p.visible = foodAge < 2.8 - 0.105 * j;

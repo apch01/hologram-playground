@@ -13,6 +13,7 @@ import {
   Eraser,
   ArrowDownToLine,
   Orbit,
+  Waves,
   Box,
   Square,
   Play,
@@ -30,6 +31,8 @@ import {
   type Input,
 } from "./studio";
 import "./player.css";
+import { AquariumPanel } from "./AquariumPanel";
+import { stillWater, type WaterOptions } from "./aquariumOptions";
 import { RobotPanel } from "./RobotPanel";
 import { SoundButton } from "./SoundButton";
 import { unlockSound, playSound, stopSounds } from "./sound";
@@ -48,12 +51,14 @@ function saved() {
 }
 function Stage({
   factory,
+  water,
   settings,
   game,
   controls,
   fps,
 }: {
   factory: Factory;
+  water?: WaterOptions;
   settings: Settings;
   game: { current: Game | undefined };
   controls: Controls;
@@ -86,6 +91,9 @@ function Stage({
       clean(root);
     };
   }, [factory, controls, game, scene]);
+  useLayoutEffect(() => {
+    if (water) game.current?.setWater?.(water);
+  }, [game, controls, factory, water]);
   useLayoutEffect(() => {
     game.current?.setDepth?.(settings.depth);
   }, [game, controls, factory, settings.depth]);
@@ -121,7 +129,14 @@ function Stage({
   const b = settings.brightness / 100;
   return (
     <>
-      <color attach="background" args={[settings.black ? "#000" : "#fff"]} />
+      <color
+        attach="background"
+        args={[
+          (water ? water.background === "black" : settings.black)
+            ? "#000"
+            : "#fff",
+        ]}
+      />
       <directionalLight position={[-4, 7, 6]} intensity={2 * b} />
       <directionalLight
         position={[4, 3, -4]}
@@ -140,6 +155,12 @@ export default function Player({
   home: () => void;
 }) {
   const [settings, change] = useState(saved);
+  const [water, setWater] = useState(stillWater);
+  const [editingWater, editWater] = useState(false);
+  const aquarium = demo?.id === "aquarium";
+  const scenic =
+    aquarium && water.background !== "white" && water.background !== "black";
+  const dark = aquarium ? water.background === "black" : settings.black;
   const [factory, load] = useState<Factory>();
   const [error, fail] = useState(false);
   const [status, write] = useState("");
@@ -165,7 +186,9 @@ export default function Player({
   const kiosk =
     !!demo && new URLSearchParams(location.search).get("kiosk") === "1";
   const [session, renew] = useState(0);
-  function restart() {
+  function restart(idle = false) {
+    editWater(false);
+    if (!idle) setWater(stillWater);
     renew((n) => n + 1);
     fingers.current.clear();
     write("");
@@ -209,7 +232,7 @@ export default function Player({
     const id = setInterval(() => {
       const seconds = Math.ceil(60 - (Date.now() - last.current) / 1000);
       if (seconds <= 0) {
-        if (kiosk) restart();
+        if (kiosk) restart(true);
         else home();
       } else warn(seconds <= 5 ? seconds : 0);
     }, 250);
@@ -245,7 +268,7 @@ export default function Player({
   if (error) throw Error("Could not load module");
   return (
     <div
-      className={"studio " + (settings.black ? "dark" : "")}
+      className={"studio " + (dark ? "dark" : scenic ? "scenic" : "")}
       onPointerUpCapture={unlockSound}
       onKeyDownCapture={unlockSound}
       onPointerDownCapture={() => {
@@ -257,7 +280,10 @@ export default function Player({
       <div className="stage">
         <div
           className="render"
-          onPointerDown={(e) => input(e, "down")}
+          onPointerDown={(e) => {
+            if (editingWater) editWater(false);
+            input(e, "down");
+          }}
           onPointerMove={(e) => input(e, "move")}
           onPointerUp={(e) => input(e, "up")}
           onLostPointerCapture={(e) => input(e, "cancel")}
@@ -274,6 +300,7 @@ export default function Player({
             >
               <Stage
                 {...{ factory, settings, game, controls }}
+                water={aquarium ? water : undefined}
                 fps={demo ? () => {} : count}
               />
             </Canvas>
@@ -320,6 +347,13 @@ export default function Player({
             ))}
           </div>
         )}
+        {aquarium && editingWater && (
+          <AquariumPanel
+            options={water}
+            change={setWater}
+            close={() => editWater(false)}
+          />
+        )}
         <nav aria-label="Scene controls">
           {!kiosk && (
             <button title="Home" onClick={home}>
@@ -327,6 +361,18 @@ export default function Player({
             </button>
           )}
           <SoundButton />
+          {aquarium && (
+            <button
+              title="Water settings"
+              className="scene-action"
+              aria-expanded={editingWater}
+              aria-controls="water-panel"
+              onClick={() => editWater((open) => !open)}
+            >
+              <Waves />
+              <span>Water</span>
+            </button>
+          )}
           {action && (
             <button
               title={action}
