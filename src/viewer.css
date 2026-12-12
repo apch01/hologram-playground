@@ -241,40 +241,9 @@
   font-size: 2.45cqw;
   opacity: 0.8;
 }
-.hosted {
-  position: absolute;
-  left: 0;
-  top: 16%;
-  width: 100%;
-  height: 60%;
-  border: 0;
-}
-
-.versions {
-  position: absolute;
-  bottom: 2%;
-  width: 100%;
-  display: flex;
-  gap: 3cqw;
-  align-items: center;
-  justify-content: center;
-}
-.stage .versions button {
-  height: 8.4cqw;
-  background: #f2effd;
-  color: #5031a4;
-  font-size: 3cqw;
-}
-.versions a {
-  font-size: 2.8cqw;
-  color: inherit;
-}
 .model-size small {
   color: inherit;
   margin: 0;
-}
-.viewer .stage:has(.hosted) .hud {
-  visibility: visible;
 }
 .viewer .view-panel:has(.model-choice) {
   width: 81%;

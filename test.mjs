@@ -15,8 +15,16 @@ try {
   assert.ok(gallery.includes(viewer));
   assert.ok(!gallery.some(({ id }) => id === "garden"));
   const { collection } = await server.ssrLoadModule("/src/exhibit.ts");
-  assert.ok(
-    JSON.parse(readFileSync("public/models/land.json", "utf8")).features.length,
+  assert.deepEqual(
+    collection.map(({ file }) => file),
+    [
+      "WorldCup",
+      "Pocket",
+      "Ceramic",
+      "Brass",
+      "AntiqueCamera",
+      "ChronographWatch",
+    ],
   );
   assert.equal(
     readFileSync("public/models/preview.webp").toString("ascii", 8, 12),
@@ -40,7 +48,6 @@ try {
     download("data:text/plain,abc", 4, new AbortController().signal, () => {}),
   );
   for (const { file, bytes } of collection) {
-    if (!file) continue;
     const data = readFileSync("public/models/" + file + ".glb");
     assert.equal(data.length, bytes, file);
     assert.equal(data.toString("ascii", 0, 4), "glTF");
@@ -49,10 +56,10 @@ try {
       data.toString("utf8", 20, 20 + data.readUInt32LE(12)),
     );
     assert.ok(model.meshes.length);
-    if (file === "Pocket")
+    if (file === "Pocket" || file === "WorldCup")
       assert.equal(
         model.accessors[model.meshes[0].primitives[0].indices].count / 3,
-        1999335,
+        file === "Pocket" ? 1999335 : 1994220,
       );
     assert.ok(
       [...model.buffers, ...(model.images ?? [])].every((asset) => !asset.uri),

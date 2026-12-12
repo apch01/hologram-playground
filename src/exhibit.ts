@@ -4,7 +4,6 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { download, type Progress } from "./transfer";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
-import { trophy } from "./trophy";
 
 export const collection: {
   name: string;
@@ -14,18 +13,18 @@ export const collection: {
   note: string;
 }[] = [
   {
+    name: "World Cup Trophy",
+    file: "WorldCup",
+    bytes: 25568792,
+    angle: 0,
+    note: "FIFA World Cup Trophy by PixForge (CC BY 4.0). Repacked with meshoptimizer for local display.",
+  },
+  {
     name: "Gold Pocket Watch",
     file: "Pocket",
     bytes: 8721788,
     angle: 0,
     note: "Diana Liu’s jewelry scan captures 1,999,335 triangles. Double-tap the engraving for a closer look.",
-  },
-  {
-    name: "World Cup Trophy",
-    file: "WorldCup",
-    bytes: 3671468,
-    angle: 2.85,
-    note: "Adapted from takakataoka’s replica scan. The back was reconstructed and the base rebuilt. The optional PixForge HD version streams from Sketchfab with separate controls.",
   },
   {
     name: "Blue & White Porcelain",
@@ -54,20 +53,6 @@ export const collection: {
     bytes: 7446368,
     angle: 0.2,
     note: "A mechanical wristwatch with a moving seconds hand. Model by graphiccompressor, adapted by Eric Chadwick.",
-  },
-  {
-    name: "Concept Car",
-    file: "CarConcept",
-    bytes: 11778688,
-    angle: 0.77,
-    note: "Explore the curved panels and paint reflections. Model by Unity Fan, adapted by Eric Chadwick.",
-  },
-  {
-    name: "Globe Tribute",
-    file: "",
-    bytes: 138160,
-    angle: 0,
-    note: "A lightweight original globe trophy with raised continents and a fluted stem.",
   },
 ];
 export const defaultLight = { x: -4, y: 9, z: 6, power: 3.2, blur: 9 };
@@ -210,14 +195,14 @@ export function exhibit(
     dirty = true;
 
     const data = await download(
-      file ? "/models/" + file + ".glb" : "/models/land.json",
+      "/models/" + file + ".glb",
       bytes,
       signal,
       report,
     );
     if (signal.aborted) return;
-    const gltf = file ? await loader.parseAsync(data, "/models/") : null;
-    const asset = gltf?.scene ?? trophy(data);
+    const gltf = await loader.parseAsync(data, "/models/");
+    const asset = gltf.scene;
     if (signal.aborted || disposed || token !== version) {
       release(asset);
       return;
@@ -237,17 +222,6 @@ export function exhibit(
     asset.traverse((o) => {
       if (!(o instanceof T.Mesh)) return;
       o.castShadow = o.receiveShadow = true;
-      if (file === "WorldCup" && o.material.isMeshBasicMaterial) {
-        o.geometry.computeVertexNormals();
-        const mat = o.material;
-        o.material = new T.MeshStandardMaterial({
-          map: mat.map,
-          roughness: 0.35,
-          metalness: 0.65,
-          side: T.DoubleSide,
-        });
-        mat.dispose();
-      }
       if (file === "Pocket") {
         o.material.color.set(0xffc361);
         o.material.metalness = 0.91;
@@ -255,7 +229,7 @@ export function exhibit(
       }
       original.set(o, o.material);
     });
-    if (gltf?.animations.length) {
+    if (gltf.animations.length) {
       animation = new T.AnimationMixer(asset);
       animation.clipAction(gltf.animations[0]).play();
     }

@@ -318,7 +318,7 @@ export default function Player({
           )}
         </div>
         {!demo && (
-          <div className="settings">
+          <footer className="settings">
             <button
               onClick={() => change({ ...settings, black: !settings.black })}
             >
@@ -350,6 +350,21 @@ export default function Player({
                 <output>{settings[k]}%</output>
               </label>
             ))}
+          </footer>
+        )}
+        {!demo && (
+          <div className="model-credit">
+            <a href="https://skfb.ly/pLYy7" target="_blank" rel="noreferrer">
+              FIFA World Cup Trophy
+            </a>{" "}
+            by PixForge ·{" "}
+            <a
+              href="https://creativecommons.org/licenses/by/4.0/"
+              target="_blank"
+              rel="license noreferrer"
+            >
+              CC BY 4.0
+            </a>
           </div>
         )}
         {aquarium && editingWater && (

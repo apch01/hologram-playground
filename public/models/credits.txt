@@ -1,24 +1,14 @@
 Hologram Playground • 3D Viewer
 
-Globe Tribute
-Original procedural design by Hologram Playground. Unofficial, inspired by the World Cup.
-Land relief from Natural Earth, 1:110m land, public domain.
-https://www.naturalearthdata.com/
-
 Gold Pocket Watch
 Pocket Watch by Diana Liu, CC BY 4.0. Jewelry scan via Objaverse.
 Repacked with meshoptimizer and given a gold finish.
 https://sketchfab.com/models/0d2965365ac2444dba7a22de159ead18
 
 World Cup Trophy
-World Cup Trophy by takakataoka, CC BY 4.0. RealityScan capture via Objaverse.
-Cropped, reconstructed by mirroring, smoothed and compressed. New base and material treatment.
-https://sketchfab.com/models/a6e9e0ccdd8e4555a65b85e0c92dc876
-
-Optional external HD view
-FIFA World Cup Trophy by PixForge, CC BY 4.0, hosted on Sketchfab.
+FIFA World Cup Trophy by PixForge, CC BY 4.0, repacked with meshoptimizer for local display.
 https://sketchfab.com/3d-models/fifa-world-cup-trophy-cffef813c1304bce9afe51dd9313d8d6
-Unofficial replicas. No FIFA affiliation or endorsement.
+Unofficial replica. No FIFA affiliation or endorsement.
 
 Blue & White Porcelain and Engraved Brass
 Antique Ceramic Vase 01 by James Ray Cock and Brass Vase 01 by Rico Cilliers.
@@ -37,11 +27,6 @@ ChronographWatch
 © 2025 Darmstadt Graphics Group GmbH. Eric Chadwick, CC BY 4.0.
 Adapted from Chronograph Watch Mudmaster by graphiccompressor, https://skfb.ly/oAsPA
 https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ChronographWatch
-
-CarConcept
-© 2024 Darmstadt Graphics Group GmbH. Eric Chadwick, CC BY 4.0.
-Adapted from a public domain car model by Unity Fan.
-https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
 
 CC BY 4.0 license
 https://creativecommons.org/licenses/by/4.0/
