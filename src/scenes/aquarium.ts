@@ -22,6 +22,7 @@ const aquarium: Factory = (root, ui) => {
   let time = 0,
     tap = -10,
     lastRipple = -10,
+    lastWake = -10,
     down = false,
     tx = 0,
     ty = 0;
@@ -36,8 +37,11 @@ const aquarium: Factory = (root, ui) => {
       if (type === "cancel") return;
       tx = clamp(x, -3.4, 3.4);
       ty = clamp(y, -7.88, 4.2);
+      if (type === "down" || (type === "move" && time - lastWake > 0.075)) {
+        water.touch(tx, ty, type === "move");
+        lastWake = time;
+      }
       if (type === "down" || (type === "move" && time - lastRipple > 0.3)) {
-        water.touch(tx, ty, time);
         ui.sound(type === "down" ? "feed" : "ripple");
         lastRipple = time;
       }
@@ -47,7 +51,7 @@ const aquarium: Factory = (root, ui) => {
       time = t;
       const age = t - tap;
       const follow = down || age < 3.55;
-      water.update(t);
+      water.update(dt, t);
       food.forEach((p, j) => {
         const foodAge = down ? 0 : age;
         p.visible = foodAge < 2.8 - 0.105 * j;

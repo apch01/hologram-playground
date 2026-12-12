@@ -110,7 +110,10 @@ try {
         "/src/aquariumOptions.ts",
       );
       const bed = root.children.find((o) => o.material?.uniforms?.bed);
-      const [rings, bubbles] = root.children.filter((o) => o.isInstancedMesh);
+      const rings = root.children.find((o) => o.material?.uniforms?.field);
+      const bubbles = root.children.find((o) => o.isInstancedMesh);
+      assert.equal(bubbles.geometry.type, "SphereGeometry");
+      const surface = rings.material.uniforms.field.value.image.data;
       assert.equal(stillWater.background, "white");
       assert.ok(!bed.visible && !rings.visible && !bubbles.visible);
       for (const background of Object.keys(backgrounds)) {
@@ -134,12 +137,13 @@ try {
           );
           assert.equal(uniforms.waves.value, options.waves);
           assert.equal(uniforms.sunlight.value, options.sunlight);
-          assert.equal(rings.visible, options.rain);
+          if (options.rain) assert.ok(rings.visible);
           assert.equal(bubbles.visible, options.bubbles);
         }
       }
+      // Rain and surfacing air leave a wake after their emitters stop.
       game.setWater(stillWater);
-      frames(1);
+      frames(185);
       assert.ok(!bed.visible && !rings.visible && !bubbles.visible);
       const spines = root.children
         .filter((o) => o.isGroup)
@@ -153,12 +157,26 @@ try {
       }
       game.pointer("down", 0, 0);
       frames(1);
-      assert.equal(rings.count, 1);
+      assert.ok(rings.visible);
+      assert.ok(surface.some((v) => v !== 128));
+      const first = surface.slice();
+      frames(13);
+      assert.ok(
+        surface.some((v, i) => v !== 128 && first[i] === 128),
+        "the wave front spreads beyond the impact",
+      );
+      game.pointer("move", 1, -1);
+      frames(10);
+      assert.ok(surface.some((v) => v !== 128));
       game.pointer("move", 0, -8);
       frames(210);
-      assert.equal(rings.count, 0);
+      assert.equal(rings.visible, false);
+      assert.ok(
+        surface.every((v) => v === 128),
+        "the water returns to a flat surface",
+      );
       const food = root.children.filter(
-        (o) => o.geometry?.type === "SphereGeometry",
+        (o) => !o.isInstancedMesh && o.geometry?.type === "SphereGeometry",
       );
       assert.equal(food.length, 12);
       assert.ok(

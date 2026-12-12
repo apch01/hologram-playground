@@ -1,4 +1,6 @@
-import { T, mesh, sin, cos } from "../studio";
+import { rippleField } from "./ripples";
+import { airBubbles } from "./air";
+import { T, mesh } from "../studio";
 import { backdrop, stillWater, type WaterOptions } from "../aquariumOptions";
 
 // The bed is behind the koi. Evaluate waves in stage units so they keep
@@ -11,7 +13,7 @@ const bedFragment = /* glsl */ `
 
   // Adjacent wave fronts focus sunlight into shifting lines on the pond bed.
   float caustic(vec2 p, float t) {
-    p += .26*sin(p.yx*2.1 + vec2(t,-t)*.7) + .10*cos(p.yx*3.7 + t);
+    p += .22*sin(p.yx*2.1 + vec2(t,-t)*.7) + .075*cos(p.yx*4.1 + t) + .022*sin(p*8.+t+p.yx*3.);
     vec2 cell=floor(p), local=fract(p);
     vec2 best=vec2(5.);
     for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++){
@@ -47,90 +49,41 @@ const bedFragment = /* glsl */ `
       if(white) c-=vec3(.15,.047,.022)*(.6-.27*slope.y);
     }
     if(sunlight){
-      float light=caustic(p*.77+.06*slope,t*.62);
+      float light=caustic(p*.405+.024*slope,t*.46);
       float beam=.5+.5*sin(dot(p,vec2(.74,.38))+.38*t+sin(p.y*.93));
       if(white) c*=vec3(.83,.94,.97);
-      c+=vec3(1.,.98,.8)*(.21+.18*beam)*light;
+      c+=vec3(1.,.98,.8)*(.15+.28*beam)*light;
       c+=vec3(.062,.051,.026)*beam;
     }
     gl_FragColor=vec4(c,1.);
   }
 `;
 
-// Two spreading crests with a bright lip and a darker trailing trough.
-// Used for both falling rain and the wake left by a visitor's finger.
+// Refract the actual rendered pond at each crest, including scales and fins.
+// The two slope components drive the displaced ray and directional highlights;
+// curvature focuses light along the inside edge of a wave.
 const rippleFragment = /* glsl */ `
-  varying vec2 point;
-  varying float age;
+  uniform sampler2D field, frame;
+  uniform float seconds;
+  uniform bool waves;
+  varying vec2 vUv;
   void main(){
-    float radius=length(point);
-    float d=radius-(.07+.9*age);
-    float w=.011+.011*age+fwidth(radius)*.45;
-    float edge=exp(-pow(abs(d)/w,2.))+.52*exp(-pow(abs(d+.11)/w,2.));
-    float trough=exp(-pow(abs(d+.031)/(1.5*w),2.));
-    float shine=.75+.25*dot(point/max(radius,.001),vec2(-.6,.8));
-    vec3 col=mix(vec3(.035,.35,.49),vec3(.91,1.,1.),smoothstep(.0,.42,edge));
-    gl_FragColor=vec4(col,(edge*shine+.42*trough)*(1.-age)*.84);
+    vec2 p=vUv*vec2(9.,16.);
+    vec2 drift=sin(p.yx*3.2+seconds*.9+.5*sin(p*5.-seconds));
+    vec2 at=vUv+drift*(waves ? .036 : .012)/vec2(9.,16.);
+    vec3 wave=(texture2D(field,at).rgb*255.-128.)/128.;
+    vec2 slope=wave.xy;
+    float tilt=dot(slope,vec2(-.54,.84));
+    float strength=length(slope);
+    vec2 uv=vUv+slope*vec2(.026,.014625);
+    vec3 color=texture2D(frame,uv).rgb;
+    float shade=clamp(-.87*tilt-.37*wave.z+.23*strength,0.,.48);
+    float glint=clamp(1.35*tilt+.67*wave.z,0.,.8);
+    color*=1.-shade*vec3(1.,.76,.62);
+    color+=glint*vec3(.77,.94,1.)+smoothstep(.21,.69,tilt)*.36;
+    gl_FragColor=vec4(color,1.);
   }
 `;
-
-const bubbleFragment = /* glsl */ `
-  varying vec2 point;
-  varying float age;
-  void main(){
-    float r=length(point);
-    if(r>1.) discard;
-    float rim=smoothstep(.55,.95,r);
-    float glint=1.-smoothstep(.02,.24,length(point-vec2(-.38,.46)));
-    float crescent=smoothstep(.25,.7,point.y-point.x*.5)*(1.-smoothstep(.0,.15,abs(r-.73)));
-    float light=glint+crescent+.7*rim*smoothstep(.05,.75,-point.y);
-    vec3 color=mix(vec3(.08,.56,.77),vec3(.96,1.,1.),light+.3);
-    gl_FragColor=vec4(color,(.07+.42*rim+light)*smoothstep(0.,.12,age)*(1.-smoothstep(.8,1.,age)));
-  }
-`;
-
-function sprites(root: T.Group, count: number, fragmentShader: string) {
-  const geometry = new T.PlaneGeometry(2, 2);
-  const ages = new T.InstancedBufferAttribute(new Float32Array(count), 1);
-  geometry.setAttribute("progress", ages);
-  const material = new T.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    depthTest: false,
-    vertexShader: `
-      varying vec2 point;
-      varying float age;
-      attribute float progress;
-      void main(){
-        point=position.xy;
-        age=progress;
-        vec4 p=instanceMatrix*vec4(position,1.);
-        gl_Position=vec4(p.xy/vec2(4.5,8.),0.,1.);
-      }`,
-    fragmentShader,
-  });
-  const batch = new T.InstancedMesh(geometry, material, count);
-  batch.frustumCulled = false;
-  batch.renderOrder = 5;
-  batch.visible = false;
-  root.add(batch);
-  const matrix = new T.Matrix4();
-  return {
-    batch,
-    set(i: number, x: number, y: number, r: number, age: number) {
-      batch.setMatrixAt(i, matrix.makeScale(r, r, 1).setPosition(x, y, 0));
-      ages.setX(i, age);
-    },
-    show(n: number) {
-      batch.visible = n > 0;
-      batch.count = n;
-      if (n) {
-        ages.needsUpdate = true;
-        batch.instanceMatrix.needsUpdate = true;
-      }
-    },
-  };
-}
 
 export function waterSurface(root: T.Group) {
   const uniforms = {
@@ -157,12 +110,47 @@ export function waterSurface(root: T.Group) {
   bed.visible = false;
   const textures = new Map<string, T.Texture>();
   let options = stillWater;
-  const rainCount = 14,
-    bubbleCount = 32;
-  const touches = Array.from({ length: 7 }, () => ({ x: 0, y: 0, start: -10 }));
-  let next = 0;
-  const ripples = sprites(root, rainCount + touches.length, rippleFragment);
-  const bubbles = sprites(root, bubbleCount, bubbleFragment);
+  const field = rippleField();
+  const frame = new T.FramebufferTexture(1, 1);
+  frame.minFilter = frame.magFilter = T.LinearFilter;
+  const ripples = mesh(
+    root,
+    new T.PlaneGeometry(2, 2),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+      uniforms: {
+        frame: { value: frame },
+        field: { value: field.texture },
+        seconds: uniforms.seconds,
+        waves: uniforms.waves,
+      },
+      vertexShader: bed.material.vertexShader,
+      fragmentShader: rippleFragment,
+    }),
+  );
+  ripples.visible = false;
+  ripples.frustumCulled = false;
+  ripples.renderOrder = 5;
+  const bubbles = airBubbles(root, frame, field);
+  // One GPU copy just before the first active optical effect. No readback
+  // and no extra render of the skinned meshes, even with both effects on.
+  const size = new T.Vector2();
+  function capture(renderer: T.WebGLRenderer) {
+    renderer.getDrawingBufferSize(size);
+    if (frame.image.width !== size.x || frame.image.height !== size.y) {
+      frame.dispose();
+      frame.image.width = size.x;
+      frame.image.height = size.y;
+      frame.needsUpdate = true;
+    }
+    renderer.copyFramebufferToTexture(frame);
+  }
+  ripples.onBeforeRender = capture;
+  bubbles.batch.onBeforeRender = (renderer) => {
+    if (!ripples.visible) capture(renderer);
+  };
   return {
     configure(value: WaterOptions) {
       options = value;
@@ -178,49 +166,30 @@ export function waterSurface(root: T.Group) {
       uniforms.bed.value = url ? (textures.get(url) ?? null) : null;
       uniforms.photo.value = !!uniforms.bed.value;
     },
-    touch(x: number, y: number, t: number) {
-      touches[next] = { x, y, start: t };
-      next = (next + 1) % touches.length;
+    touch(x: number, y: number, drag: boolean) {
+      if (drag) field.disturb(x, y, 1.65, 0.53);
+      else {
+        field.disturb(x, y, 2.6, 1.38);
+        const angle = Math.random() * Math.PI * 2;
+        field.disturb(
+          x + 0.24 * Math.cos(angle),
+          y + 0.24 * Math.sin(angle),
+          1.33,
+          0.58,
+        );
+      }
     },
-    update(t: number) {
+    update(dt: number, t: number) {
       uniforms.seconds.value = t;
-      let n = 0;
-      for (const { x, y, start } of touches) {
-        const age = (t - start) / 1.65;
-        if (age < 1) ripples.set(n++, x, y, 2.45, age);
-      }
-      if (options.rain) {
-        for (let i = 0; i < rainCount; i++) {
-          const cycle = t * (0.58 + 0.055 * (i % 6)) + i * 0.618;
-          const seed = Math.floor(cycle) * 8.92 + i * 13.68;
-          const x = (((seed * 2.775) % 1) - 0.5) * 9;
-          const y = (((seed * 1.245) % 1) - 0.5) * 16;
-          ripples.set(n++, x, y, 0.82 + 0.42 * cos(seed), cycle % 1);
-        }
-      }
-      ripples.show(n);
-      if (options.bubbles) {
-        for (let i = 0; i < bubbleCount; i++) {
-          const age = (t * (0.064 + 0.008 * (i % 7)) + i * 0.382) % 1;
-          const x =
-            (((i * 0.618) % 1) - 0.5) * 8.6 +
-            0.17 * sin(t * 1.6 + i) +
-            0.25 * cos(7 * age + i);
-          bubbles.set(
-            i,
-            x,
-            age * 16 - 8,
-            0.065 + 0.095 * (0.5 + 0.5 * sin(i * 4.25)),
-            age,
-          );
-        }
-      }
-      bubbles.show(options.bubbles ? bubbleCount : 0);
+      bubbles.batch.visible = options.bubbles;
+      if (options.bubbles) bubbles.update(dt, t);
+      ripples.visible = field.update(dt, options.rain);
     },
     dispose() {
       textures.forEach((t) => t.dispose());
+      frame.dispose();
+      field.texture.dispose();
       bubbles.batch.dispose();
-      ripples.batch.dispose();
     },
   };
 }
