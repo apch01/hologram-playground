@@ -1,10 +1,8 @@
 import * as T from "three";
 
 // A custom globe cup. The relief follows Natural Earth's public-domain coastlines.
-export async function trophy() {
-  const response = await fetch("/models/land.json");
-  if (!response.ok) throw Error("Coastlines unavailable");
-  const { features } = await response.json();
+export function trophy(data: ArrayBuffer) {
+  const { features } = JSON.parse(new TextDecoder().decode(data));
   const canvas = document.createElement("canvas");
   canvas.width = 2048;
   canvas.height = 1024;

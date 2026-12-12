@@ -2,38 +2,72 @@ import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { download, type Progress } from "./transfer";
+import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 import { trophy } from "./trophy";
 
-export const collection = [
+export const collection: {
+  name: string;
+  file: string;
+  bytes: number;
+  angle: number;
+  note: string;
+}[] = [
   {
-    name: "World Cup Tribute",
-    file: "",
+    name: "Gold Pocket Watch",
+    file: "Pocket",
+    bytes: 8721788,
     angle: 0,
-    note: "An original gold globe trophy with raised continents and a fluted stem.",
+    note: "Diana Liu’s jewelry scan captures 1,999,335 triangles. Double-tap the engraving for a closer look.",
   },
   {
-    name: "Townley Greyhounds",
-    file: "Townley",
+    name: "World Cup Trophy",
+    file: "WorldCup",
+    bytes: 3671468,
+    angle: 2.85,
+    note: "Adapted from takakataoka’s replica scan. The back was reconstructed and the base rebuilt. The optional PixForge HD version streams from Sketchfab with separate controls.",
+  },
+  {
+    name: "Blue & White Porcelain",
+    file: "Ceramic",
+    bytes: 2963212,
     angle: 0,
-    note: "Roman marble, 1st–2nd century. The British Museum. Scan from Three D Scans.",
+    note: "An antique ceramic vase with blue floral transferware and a crackled glaze. 4K textures by James Ray Cock.",
+  },
+  {
+    name: "Engraved Brass",
+    file: "Brass",
+    bytes: 4273772,
+    angle: 0,
+    note: "Look for the engraved bands and aged patina on the neck. 4K textures by Rico Cilliers.",
   },
   {
     name: "Antique Camera",
     file: "AntiqueCamera",
+    bytes: 17540348,
     angle: 0.52,
     note: "A vintage tripod camera. Look closely at the bellows and brass fittings. Model by Maximillan Kamps, UX3D.",
   },
   {
     name: "Chronograph",
     file: "ChronographWatch",
+    bytes: 7446368,
     angle: 0.2,
     note: "A mechanical wristwatch with a moving seconds hand. Model by graphiccompressor, adapted by Eric Chadwick.",
   },
   {
     name: "Concept Car",
     file: "CarConcept",
+    bytes: 11778688,
     angle: 0.77,
     note: "Explore the curved panels and paint reflections. Model by Unity Fan, adapted by Eric Chadwick.",
+  },
+  {
+    name: "Globe Tribute",
+    file: "",
+    bytes: 138160,
+    angle: 0,
+    note: "A lightweight original globe trophy with raised continents and a fluted stem.",
   },
 ];
 export const defaultLight = { x: -4, y: 9, z: 6, power: 3.2, blur: 9 };
@@ -164,20 +198,31 @@ export function exhibit(
   }
   reset();
   controls.saveState();
-  const loader = new GLTFLoader();
-  async function load(index: number) {
+  const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  async function load(
+    index: number,
+    signal: AbortSignal,
+    report: (p: Progress) => void,
+  ) {
     const token = ++version;
-    const { file, angle } = collection[index];
-    const gltf = file
-      ? await loader.loadAsync("/models/" + file + ".glb")
-      : null;
-    const asset = gltf?.scene ?? (await trophy());
-    if (disposed || token !== version) {
+    const { file, angle, bytes } = collection[index];
+    remove();
+    dirty = true;
+
+    const data = await download(
+      file ? "/models/" + file + ".glb" : "/models/land.json",
+      bytes,
+      signal,
+      report,
+    );
+    if (signal.aborted) return;
+    const gltf = file ? await loader.parseAsync(data, "/models/") : null;
+    const asset = gltf?.scene ?? trophy(data);
+    if (signal.aborted || disposed || token !== version) {
       release(asset);
       return;
     }
-    remove();
-    if (file === "Townley") asset.rotateX(-Math.PI / 2);
+
     const box = new T.Box3().setFromObject(asset, true);
     const size = box.getSize(new T.Vector3());
     const scale = Math.min(9.42 / size.y, 6.98 / Math.max(size.x, size.z));
@@ -192,9 +237,21 @@ export function exhibit(
     asset.traverse((o) => {
       if (!(o instanceof T.Mesh)) return;
       o.castShadow = o.receiveShadow = true;
-      if (file === "Townley") {
-        o.material.color.set(0xedd6b6);
-        o.material.roughness = 0.6;
+      if (file === "WorldCup" && o.material.isMeshBasicMaterial) {
+        o.geometry.computeVertexNormals();
+        const mat = o.material;
+        o.material = new T.MeshStandardMaterial({
+          map: mat.map,
+          roughness: 0.35,
+          metalness: 0.65,
+          side: T.DoubleSide,
+        });
+        mat.dispose();
+      }
+      if (file === "Pocket") {
+        o.material.color.set(0xffc361);
+        o.material.metalness = 0.91;
+        o.material.roughness = 0.255;
       }
       original.set(o, o.material);
     });

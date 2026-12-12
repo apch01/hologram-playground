@@ -22,15 +22,38 @@ try {
     readFileSync("public/models/preview.webp").toString("ascii", 8, 12),
     "WEBP",
   );
-  for (const { file } of collection) {
+  const { download, estimate, sizeLabel } =
+    await server.ssrLoadModule("/src/transfer.ts");
+  assert.equal(estimate(5000000, 1000000), "~5s");
+  assert.equal(estimate(5000000, 0), "");
+  assert.equal(sizeLabel(8721788), "8.7 MB");
+  const events = [];
+  const buf = await download(
+    "data:text/plain,abc",
+    3,
+    new AbortController().signal,
+    (p) => events.push(p),
+  );
+  assert.equal(new TextDecoder().decode(buf), "abc");
+  assert.ok(events.at(-1).preparing);
+  await assert.rejects(
+    download("data:text/plain,abc", 4, new AbortController().signal, () => {}),
+  );
+  for (const { file, bytes } of collection) {
     if (!file) continue;
     const data = readFileSync("public/models/" + file + ".glb");
+    assert.equal(data.length, bytes, file);
     assert.equal(data.toString("ascii", 0, 4), "glTF");
     assert.equal(data.readUInt32LE(8), data.length);
     const model = JSON.parse(
       data.toString("utf8", 20, 20 + data.readUInt32LE(12)),
     );
     assert.ok(model.meshes.length);
+    if (file === "Pocket")
+      assert.equal(
+        model.accessors[model.meshes[0].primitives[0].indices].count / 3,
+        1999335,
+      );
     assert.ok(
       [...model.buffers, ...(model.images ?? [])].every((asset) => !asset.uri),
     );

@@ -1,14 +1,30 @@
 Hologram Playground • 3D Viewer
 
-World Cup Tribute
+Globe Tribute
 Original procedural design by Hologram Playground. Unofficial, inspired by the World Cup.
 Land relief from Natural Earth, 1:110m land, public domain.
 https://www.naturalearthdata.com/
 
-Townley Greyhounds
-Roman marble in the British Museum, 1st–2nd century.
-Scan from Oliver Laric's Three D Scans, reduced and converted to GLB for display.
-https://threedscans.com/uncategorized/the-townley-greyhounds/
+Gold Pocket Watch
+Pocket Watch by Diana Liu, CC BY 4.0. Jewelry scan via Objaverse.
+Repacked with meshoptimizer and given a gold finish.
+https://sketchfab.com/models/0d2965365ac2444dba7a22de159ead18
+
+World Cup Trophy
+World Cup Trophy by takakataoka, CC BY 4.0. RealityScan capture via Objaverse.
+Cropped, reconstructed by mirroring, smoothed and compressed. New base and material treatment.
+https://sketchfab.com/models/a6e9e0ccdd8e4555a65b85e0c92dc876
+
+Optional external HD view
+FIFA World Cup Trophy by PixForge, CC BY 4.0, hosted on Sketchfab.
+https://sketchfab.com/3d-models/fifa-world-cup-trophy-cffef813c1304bce9afe51dd9313d8d6
+Unofficial replicas. No FIFA affiliation or endorsement.
+
+Blue & White Porcelain and Engraved Brass
+Antique Ceramic Vase 01 by James Ray Cock and Brass Vase 01 by Rico Cilliers.
+Poly Haven, CC0 1.0. Repacked for browser display.
+https://polyhaven.com/a/antique_ceramic_vase_01
+https://polyhaven.com/a/brass_vase_01
 
 Unmodified Khronos glTF Sample Assets
 
@@ -31,3 +47,9 @@ CC BY 4.0 license
 https://creativecommons.org/licenses/by/4.0/
 
 Logos and trademarks remain the property of UX3D, Khronos Group and Darmstadt Graphics Group. No affiliation or endorsement is implied.
+
+Archived model source
+Townley Greyhounds
+Roman marble in the British Museum, 1st–2nd century.
+Scan from Oliver Laric's Three D Scans, reduced and converted to GLB for display.
+https://threedscans.com/uncategorized/the-townley-greyhounds/

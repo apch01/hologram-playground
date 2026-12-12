@@ -18,6 +18,7 @@ import { unlockSound, playSound } from "./sound";
 import { collection, defaultLight, exhibit, finishes } from "./exhibit";
 import "./player.css";
 import "./viewer.css";
+import { browserRate, sizeLabel, estimate, type Progress } from "./transfer";
 import { saved } from "./settings";
 
 const scenes = [
@@ -41,7 +42,13 @@ export default function Viewer({ home }: { home: () => void }) {
   const [color, pick] = useState("#b4d9ff");
   const canvas = useRef<HTMLCanvasElement>(null);
   const engine = useRef<ReturnType<typeof exhibit> | null>(null);
-  const [index, select] = useState(0),
+  const [index, select] = useState(() => {
+      const model = new URLSearchParams(location.search).get("model");
+      return Math.max(
+        0,
+        collection.findIndex((m) => m.file && m.file === model),
+      );
+    }),
     [stage, setStage] = useState(0),
     [finish, setFinish] = useState(0);
   const custom = stage === scenes.length;
@@ -57,10 +64,23 @@ export default function Viewer({ home }: { home: () => void }) {
   const [loading, setLoading] = useState("Loading…"),
     [retry, again] = useState(0);
   const item = collection[index];
+  const [rate, setRate] = useState(browserRate);
+  const [progress, update] = useState<Progress>({ loaded: 0, rate: 0 });
+  const busy = useRef(true);
+  const eta = estimate(item.bytes - progress.loaded, progress.rate || rate);
+  const percent = Math.min(
+    99,
+    Math.floor((100 * progress.loaded) / item.bytes),
+  );
+  const [hd, setHD] = useState(false);
+  const embed = hd && item.file === "WorldCup";
+  const source =
+    "https://sketchfab.com/3d-models/fifa-world-cup-trophy-cffef813c1304bce9afe51dd9313d8d6";
   const kiosk = new URLSearchParams(location.search).get("kiosk") === "1";
   const last = useRef(Date.now());
   function reset() {
     hide(false);
+    setHD(false);
     setSpin(false);
     open("");
     move(defaultLight);
@@ -77,7 +97,7 @@ export default function Viewer({ home }: { home: () => void }) {
     engine.current = view;
     const autoReturn = saved().autoReturn;
     const timer = setInterval(() => {
-      if (autoReturn && Date.now() - last.current > 60000) {
+      if (autoReturn && !busy.current && Date.now() - last.current > 60000) {
         last.current = Date.now();
         if (kiosk) reset();
         else home();
@@ -90,25 +110,47 @@ export default function Viewer({ home }: { home: () => void }) {
     };
   }, []);
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
+
+    busy.current = true;
+    update({ loaded: 0, rate: 0 });
     setLoading("Loading…");
+    const finish = (error = false) => {
+      if (controller.signal.aborted) return;
+      busy.current = false;
+      last.current = Date.now();
+      setLoading(error ? "Retry model" : "");
+    };
+    const timeout = window.setTimeout(() => {
+      if (busy.current) {
+        finish(true);
+        controller.abort();
+      }
+    }, 180000);
     engine
-      .current!.load(index)
-      .then(() => {
-        if (active) setLoading("");
+      .current!.load(index, controller.signal, (p) => {
+        if (controller.signal.aborted) return;
+        update(p);
+        if (p.preparing && p.rate) setRate(p.rate);
       })
-      .catch(() => {
-        if (active) setLoading("Retry model");
-      });
+      .then(() => finish())
+      .catch(() => finish(true));
     return () => {
-      active = false;
+      clearTimeout(timeout);
+      controller.abort();
     };
   }, [index, retry]);
   useEffect(() => engine.current?.lighting(light), [light]);
   useEffect(() => engine.current?.applyFinish(finish), [finish]);
   useEffect(() => engine.current?.spin(spin), [spin]);
   function choose(i: number) {
-    select((i + collection.length) % collection.length);
+    const next = (i + collection.length) % collection.length;
+    setHD(false);
+    if (index !== next) {
+      setSpin(false);
+      setLoading("Loading…");
+      select(next);
+    }
     open("");
     playSound("exhibit", i);
   }
@@ -142,6 +184,7 @@ export default function Viewer({ home }: { home: () => void }) {
         style={{ background: custom ? color : scenes[stage][1] }}
       >
         <canvas
+          style={{ visibility: embed ? "hidden" : "visible" }}
           ref={canvas}
           aria-label={item.name + " interactive 3D model"}
           onPointerDown={() => open("")}
@@ -151,17 +194,68 @@ export default function Viewer({ home }: { home: () => void }) {
             3D VIEWER　 /　 0{index + 1}　—　0{collection.length}
           </span>
           <h1>{item.name}</h1>
-          <div>Drag to rotate · Pinch to zoom · Double-tap for detail</div>
+          <div>
+            {embed
+              ? "PixForge · Sketchfab stream · 93.4 MB GLB"
+              : sizeLabel(item.bytes) + " · Drag to rotate · Pinch to zoom"}
+          </div>
         </div>
-        {loading && (
-          <button
-            className="load-model"
-            disabled={loading === "Loading…"}
-            onClick={() => again((n) => n + 1)}
-          >
-            {loading}
-          </button>
+        {item.file === "WorldCup" && !loading && (
+          <>
+            {embed && (
+              <iframe
+                className="hosted"
+                title="PixForge World Cup Trophy"
+                src="https://sketchfab.com/models/cffef813c1304bce9afe51dd9313d8d6/embed?autostart=1&transparent=1&ui_infos=0&ui_hint=0"
+                allow="autoplay; fullscreen; xr-spatial-tracking"
+              />
+            )}
+            <div className="versions">
+              <button
+                onClick={() => {
+                  open("");
+                  setSpin(false);
+                  setHD(!hd);
+                }}
+              >
+                {embed ? "Back to local trophy" : "PixForge HD · 93.4 MB GLB"}
+              </button>
+              {embed && (
+                <a href={source} target="_blank" rel="noreferrer">
+                  Open on Sketchfab ↗
+                </a>
+              )}
+            </div>
+          </>
         )}
+        {loading &&
+          !panel &&
+          (loading === "Retry model" ? (
+            <button className="load-model" onClick={() => again((n) => n + 1)}>
+              Retry model
+            </button>
+          ) : (
+            <div className="load-model progress-card" role="status">
+              <strong>
+                {progress.preparing
+                  ? "Preparing 3D model…"
+                  : "Downloading · " + percent + "%"}
+              </strong>
+              <progress
+                aria-label="Model loading"
+                value={progress.preparing ? undefined : progress.loaded}
+                max={item.bytes}
+              />
+              <span>
+                {progress.preparing
+                  ? sizeLabel(item.bytes) + " downloaded"
+                  : sizeLabel(progress.loaded) +
+                    " / " +
+                    sizeLabel(item.bytes) +
+                    (eta ? " · " + eta + " left" : " · Measuring speed…")}
+              </span>
+            </div>
+          ))}
         <div className="switcher">
           <button title="Previous model" onClick={() => choose(index - 1)}>
             <ChevronLeft />
@@ -183,14 +277,16 @@ export default function Viewer({ home }: { home: () => void }) {
               <House />
             </button>
           )}
-          <button
-            className="scene-action"
-            aria-expanded={panel === "Lighting"}
-            onClick={() => toggle("Lighting")}
-          >
-            <Sun />
-            Light
-          </button>
+          {!embed && (
+            <button
+              className="scene-action"
+              aria-expanded={panel === "Lighting"}
+              onClick={() => toggle("Lighting")}
+            >
+              <Sun />
+              Light
+            </button>
+          )}
           <button
             className="scene-action"
             aria-expanded={panel === "Studio"}
@@ -199,17 +295,19 @@ export default function Viewer({ home }: { home: () => void }) {
             <Palette />
             Scene
           </button>
+          {!embed && (
+            <button
+              className="scene-action"
+              aria-pressed={spin}
+              onClick={() => setSpin(!spin)}
+            >
+              <Orbit />
+              Spin
+            </button>
+          )}
           <button
             className="scene-action"
-            aria-pressed={spin}
-            onClick={() => setSpin(!spin)}
-          >
-            <Orbit />
-            Spin
-          </button>
-          <button
-            className="scene-action"
-            disabled={!!loading}
+            disabled={!!loading || embed}
             title="Hide UI · Tap once to restore"
             onClick={() => {
               open("");
@@ -246,10 +344,25 @@ export default function Viewer({ home }: { home: () => void }) {
                   aria-pressed={index === i}
                   onClick={() => choose(i)}
                 >
-                  0{i + 1}　{m.name}
-                  {i === index && <Check />}
+                  <span>
+                    {i === index && <Check />}
+                    {m.name}
+                  </span>
+                  <span className="model-size">
+                    {sizeLabel(m.bytes)}
+                    <small>{estimate(m.bytes, rate) || "Local viewer"}</small>
+                  </span>
                 </button>
               ))}
+            {panel === "Collection" && (
+              <p className="timing">
+                {rate
+                  ? "Estimates at ~" +
+                    ((rate * 8) / 1e6).toFixed(1) +
+                    " Mbps · Download only"
+                  : "Times appear after measuring download speed."}
+              </p>
+            )}
             {panel === "Lighting" && (
               <>
                 {lights.map(([key, name, min, max]) => (
@@ -303,29 +416,35 @@ export default function Viewer({ home }: { home: () => void }) {
                   />
                   <output>{color.toUpperCase()}</output>
                 </label>
-                <h3>Finish</h3>
-                <div className="finishes">
-                  {finishes.map((name, i) => (
-                    <button
-                      key={name}
-                      aria-pressed={finish === i}
-                      onClick={() => setFinish(i)}
-                    >
-                      {name}
-                    </button>
-                  ))}
-                </div>
+                {!embed && (
+                  <>
+                    <h3>Finish</h3>
+                    <div className="finishes">
+                      {finishes.map((name, i) => (
+                        <button
+                          key={name}
+                          aria-pressed={finish === i}
+                          onClick={() => setFinish(i)}
+                        >
+                          {name}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </>
             )}
             {panel === "About" && (
               <>
                 <h3>{item.name}</h3>
                 <p>{item.note}</p>
-                <p>
-                  Drag with two fingers to pan. Double-tap a detail to zoom in,
-                  then double-tap to return. Tap once to restore hidden
-                  controls.
-                </p>
+                {!embed && (
+                  <p>
+                    Drag with two fingers to pan. Double-tap a detail to zoom
+                    in, then double-tap to return. Tap once to restore hidden
+                    controls.
+                  </p>
+                )}
                 <a href="/models/credits.txt" target="_blank" rel="noreferrer">
                   Sources and licenses
                 </a>

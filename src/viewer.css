@@ -195,3 +195,87 @@
   height: 9cqw;
   cursor: pointer;
 }
+.viewer .stage .progress-card {
+  flex-direction: column;
+  width: 65%;
+  bottom: 45%;
+  padding: 4cqw;
+  border-radius: 4cqw;
+  font-size: 3.4cqw;
+  text-align: center;
+  box-shadow: 0 1cqw 5cqw #25165215;
+}
+.progress-card progress {
+  width: 100%;
+  height: 2.8cqw;
+  accent-color: #6940c9;
+}
+.progress-card span,
+.timing {
+  font-size: 2.8cqw;
+  font-variant-numeric: tabular-nums;
+}
+.timing {
+  text-align: center;
+  margin: 2cqw 0 0;
+}
+.view-panel .model-choice {
+  padding: 0 2.6cqw;
+  gap: 0.5cqw;
+  border-radius: 2.8cqw;
+  line-height: 1.2;
+}
+.model-choice span:first-child {
+  display: flex;
+  gap: 1cqw;
+  align-items: center;
+}
+.model-choice .model-size {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  font-size: 2.95cqw;
+  white-space: nowrap;
+}
+.model-size small {
+  display: block;
+  font-size: 2.45cqw;
+  opacity: 0.8;
+}
+.hosted {
+  position: absolute;
+  left: 0;
+  top: 16%;
+  width: 100%;
+  height: 60%;
+  border: 0;
+}
+
+.versions {
+  position: absolute;
+  bottom: 2%;
+  width: 100%;
+  display: flex;
+  gap: 3cqw;
+  align-items: center;
+  justify-content: center;
+}
+.stage .versions button {
+  height: 8.4cqw;
+  background: #f2effd;
+  color: #5031a4;
+  font-size: 3cqw;
+}
+.versions a {
+  font-size: 2.8cqw;
+  color: inherit;
+}
+.model-size small {
+  color: inherit;
+  margin: 0;
+}
+.viewer .stage:has(.hosted) .hud {
+  visibility: visible;
+}
+.viewer .view-panel:has(.model-choice) {
+  width: 81%;
+}

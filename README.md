@@ -16,7 +16,7 @@ Use Node 22.12+ or 24, npm ci, then npm run dev. Run npm test for scene simulati
 
 ## Scene details
 
-**3D Viewer** includes a World Cup tribute, the Townley Greyhounds, an antique camera, a watch and a concept car. Drag to orbit, pinch or scroll to zoom, drag with two fingers to pan and double-tap to inspect a detail. Use Light for X/Y/Z, shadow blur and brightness, Scene for background presets, a full color picker and finishes, and Spin for automatic rotation. Hide UI removes all controls until a single tap or Escape. Models ship with the site and load on selection. See [credits](public/models/credits.txt).
+**3D Viewer** includes a gold pocket watch scan, World Cup replica, ceramic and brass vases, an antique camera, a chronograph, a concept car and a lightweight globe tribute. Drag to orbit, pinch or scroll to zoom, drag with two fingers to pan and double-tap to inspect a detail. Use Light for X/Y/Z, shadow blur and brightness, Scene for background presets, a full color picker and finishes, and Spin for automatic rotation. Hide UI removes all controls until a single tap or Escape. Local models load on selection. Use `/poc/viewer?model=WorldCup` or `/poc/viewer?model=Pocket` for direct links. The picker estimates transfer time from browser downlink or observed download throughput. Decoding time is separate. The optional PixForge HD trophy opens an external Sketchfab viewer, which controls its own streaming, lighting and progress. Its listed size is for the full GLB. See [credits](public/models/credits.txt).
 
 **Bubble Pop** displays 24 bubbles and accepts up to ten simultaneous pointers on supported hardware. Only close neighbors of the tapped bubble join a burst. Overlapping bursts score each bubble once.
 
