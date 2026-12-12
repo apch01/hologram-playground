@@ -1,0 +1,96 @@
+.studio {
+  height: 100dvh;
+  background: #fff;
+  color: #18152a;
+  display: grid;
+  place-items: center;
+  user-select: none;
+  touch-action: none;
+  overflow: hidden;
+}
+.studio.dark {
+  background: black;
+  color: white;
+}
+.stage {
+  position: relative;
+  width: min(100vw, 56.25dvh);
+  aspect-ratio: 9/16;
+  container-type: inline-size;
+}
+.render {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  touch-action: none;
+}
+.hud,
+.stage nav,
+.settings,
+.warning {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  font-weight: 650;
+  font-size: 4cqw;
+}
+.hud {
+  top: 5%;
+  pointer-events: none;
+  width: 100%;
+}
+.hud h1 {
+  font-size: 7.5cqw;
+  margin-bottom: 1.6cqw;
+}
+.hud b {
+  font-size: 3.6cqw;
+  display: block;
+  margin-top: 2cqw;
+  color: #8e69ff;
+}
+.stage nav {
+  bottom: 5%;
+  gap: 2.2cqw;
+  white-space: nowrap;
+}
+.stage button {
+  background: #817caa15;
+  border-color: #827ea447;
+  min-width: 12cqw;
+  width: auto;
+  height: 12cqw;
+  font-size: 3.7cqw;
+  padding: 0 3cqw;
+}
+.stage button:active {
+  background: #9677ff66;
+}
+.stage svg {
+  width: 5cqw;
+  height: 5cqw;
+}
+.settings {
+  width: 88%;
+  bottom: 15%;
+  display: grid;
+  gap: 2cqw;
+}
+.settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  text-transform: capitalize;
+  font-variant-numeric: tabular-nums;
+}
+.settings input {
+  width: 48%;
+  accent-color: #8660ef;
+}
+.stage .warning {
+  bottom: 16%;
+  white-space: nowrap;
+  background: #2b2449;
+  color: white;
+}

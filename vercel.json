@@ -1,0 +1,6 @@
+{
+  "rewrites": [
+    { "source": "/poc/:slug", "destination": "/index.html" },
+    { "source": "/calibration", "destination": "/index.html" }
+  ]
+}

@@ -1,0 +1,317 @@
+import {
+  useState,
+  useEffect,
+  useRef,
+  useLayoutEffect,
+  type PointerEvent,
+} from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { House, RotateCcw } from "lucide-react";
+import { Fullscreen } from "./main";
+import type { Demo } from "./registry";
+import {
+  T,
+  calibration,
+  clean,
+  group,
+  type Factory,
+  type Game,
+  type Controls,
+  type Input,
+} from "./studio";
+import "./player.css";
+
+const defaults = { black: false, brightness: 100, shadow: 100 };
+type Settings = typeof defaults;
+function saved() {
+  try {
+    return {
+      ...defaults,
+      ...JSON.parse(localStorage.luma || "{}"),
+    } as Settings;
+  } catch {
+    return defaults;
+  }
+}
+function Stage({
+  factory,
+  settings,
+  game,
+  controls,
+  fps,
+}: {
+  factory: Factory;
+  settings: Settings;
+  game: { current: Game | undefined };
+  controls: Controls;
+  fps: (n: number) => void;
+}) {
+  const { scene, gl, setDpr, size } = useThree();
+  const elapsed = useRef(0);
+  const meter = useRef({ time: 0, count: 0 });
+  useLayoutEffect(() => {
+    const gen = new T.PMREMGenerator(gl),
+      room = new RoomEnvironment(),
+      env = gen.fromScene(room, 0.04);
+    scene.environment = env.texture;
+    room.dispose();
+    gen.dispose();
+    return () => {
+      scene.environment = null;
+      env.dispose();
+    };
+  }, [scene, gl]);
+  useLayoutEffect(() => {
+    const root = group(scene);
+    const current = factory(root, controls);
+    game.current = current;
+    elapsed.current = 0;
+    return () => {
+      game.current = undefined;
+      current.dispose?.();
+      clean(root);
+    };
+  }, [factory, controls, game, scene]);
+  useLayoutEffect(() => {
+    scene.environmentIntensity = (0.75 * settings.brightness) / 100;
+    scene.traverse((o) => {
+      if (o.userData.shadow)
+        (
+          o as T.Mesh<T.PlaneGeometry, T.ShaderMaterial>
+        ).material.uniforms.strength.value = settings.shadow / 100;
+    });
+  }, [settings, scene, controls]);
+  useFrame((state, delta) => {
+    const dt = Math.min(0.055, delta);
+    elapsed.current += dt;
+    game.current?.update(dt, elapsed.current);
+    const m = meter.current;
+    m.time += delta;
+    m.count++;
+    if (m.time > 1.25) {
+      const rate = m.count / m.time;
+      fps(Math.round(rate));
+      const d = state.viewport.dpr,
+        limit = Math.min(2, devicePixelRatio, 2160 / size.width);
+      if (rate < 30 && d > 0.66) setDpr(Math.max(0.65, d * 0.8));
+      if (rate > 54 && d < limit) setDpr(Math.min(limit, d + 0.1));
+      m.count = m.time = 0;
+    }
+  });
+  const b = settings.brightness / 100;
+  return (
+    <>
+      <color attach="background" args={[settings.black ? "#000" : "#fff"]} />
+      <directionalLight position={[-4, 7, 6]} intensity={2 * b} />
+      <directionalLight
+        position={[4, 3, -4]}
+        intensity={3 * b}
+        color="#c6deff"
+      />
+      <hemisphereLight intensity={0.55 * b} />
+    </>
+  );
+}
+export default function Player({
+  demo,
+  home,
+}: {
+  demo?: Demo;
+  home: () => void;
+}) {
+  const [settings, change] = useState(saved);
+  const [factory, load] = useState<Factory>();
+  const [error, fail] = useState(false);
+  const [status, write] = useState("");
+  const [action, label] = useState("");
+  const [score, points] = useState<number>();
+  const [best, record] = useState(() => {
+    try {
+      return Number(localStorage.getItem("best-" + demo?.id)) || 0;
+    } catch {
+      return 0;
+    }
+  });
+  const [fps, count] = useState(0);
+  const [warning, warn] = useState(0);
+  const last = useRef(Date.now());
+  const game = useRef<Game | undefined>(undefined);
+  const [controls, reset] = useState<Controls>({
+    status: write,
+    action: label,
+    score: points,
+  });
+  const kiosk =
+    !!demo && new URLSearchParams(location.search).get("kiosk") === "1";
+  function restart() {
+    write("");
+    label("");
+    points(undefined);
+    reset({ ...controls });
+    last.current = Date.now();
+    warn(0);
+  }
+  useEffect(() => {
+    if (!demo) {
+      load(() => calibration);
+      return;
+    }
+    let active = true;
+    demo
+      .load()
+      .then((mod) => {
+        if (active) load(() => mod.default);
+      })
+      .catch(() => fail(true));
+    return () => {
+      active = false;
+    };
+  }, [demo]);
+  useEffect(() => {
+    try {
+      localStorage.luma = JSON.stringify(settings);
+    } catch {}
+  }, [settings]);
+  useEffect(() => {
+    if (score && score > best) {
+      record(score);
+      try {
+        localStorage.setItem("best-" + demo?.id, String(score));
+      } catch {}
+    }
+  }, [score]);
+  useEffect(() => {
+    if (!demo) return;
+    const id = setInterval(() => {
+      const seconds = Math.ceil(60 - (Date.now() - last.current) / 1000);
+      if (seconds <= 0) {
+        if (kiosk) restart();
+        else home();
+      } else warn(seconds <= 5 ? seconds : 0);
+    }, 250);
+    return () => clearInterval(id);
+  }, [controls, demo]);
+  const finger = useRef(-1);
+  function input(e: PointerEvent<HTMLDivElement>, type: Input) {
+    const el = e.currentTarget;
+    if (type === "down" && finger.current < 0) {
+      finger.current = e.pointerId;
+      el.setPointerCapture(e.pointerId);
+    }
+    if (e.pointerId !== finger.current) return;
+    last.current = Date.now();
+    const rect = el.getBoundingClientRect();
+    game.current?.pointer?.(
+      type,
+      ((e.clientX - rect.left) / rect.width - 0.5) * 9,
+      (0.5 - (e.clientY - rect.top) / rect.height) * 16,
+    );
+    if (type === "up" || type === "cancel") finger.current = -1;
+  }
+  if (error) throw Error("Could not load module");
+  return (
+    <div
+      className={"studio " + (settings.black ? "dark" : "")}
+      onPointerDownCapture={() => {
+        last.current = Date.now();
+        warn(0);
+      }}
+    >
+      <div className="stage">
+        <div
+          className="render"
+          onPointerDown={(e) => input(e, "down")}
+          onPointerMove={(e) => input(e, "move")}
+          onPointerUp={(e) => input(e, "up")}
+          onPointerCancel={(e) => input(e, "cancel")}
+        >
+          {factory ? (
+            <Canvas
+              gl={{ antialias: true, alpha: false }}
+              camera={{
+                position: [0, 0, 18],
+                fov: (2 * Math.atan(8 / 18) * 180) / Math.PI,
+              }}
+              fallback={<div>WebGL 2 required</div>}
+            >
+              <Stage
+                {...{ factory, settings, game, controls }}
+                fps={demo ? () => {} : count}
+              />
+            </Canvas>
+          ) : (
+            <div className="loading">Loading…</div>
+          )}
+        </div>
+        <div className="hud">
+          <h1>{demo?.title ?? "Calibration"}</h1>
+          <div>
+            {demo ? status || demo.hint : "Depth reference · " + fps + " FPS"}
+          </div>
+          {score !== undefined && (
+            <b>
+              Score {score}　 Best {best}
+            </b>
+          )}
+        </div>
+        {!demo && (
+          <div className="settings">
+            <button
+              onClick={() => change({ ...settings, black: !settings.black })}
+            >
+              {settings.black ? "White" : "Black"} background
+            </button>
+            {(["brightness", "shadow"] as const).map((k) => (
+              <label key={k}>
+                {k}{" "}
+                <input
+                  type="range"
+                  min={k === "brightness" ? 40 : 0}
+                  max="180"
+                  value={settings[k]}
+                  onChange={(e) =>
+                    change({ ...settings, [k]: Number(e.target.value) })
+                  }
+                />
+                {settings[k]}%
+              </label>
+            ))}
+          </div>
+        )}
+        <nav>
+          {!kiosk && (
+            <button title="Home" onClick={home}>
+              <House />
+            </button>
+          )}
+          {action && (
+            <button
+              onClick={() =>
+                game.current?.action ? game.current.action() : restart()
+              }
+            >
+              {action}
+            </button>
+          )}
+          {!kiosk && (
+            <>
+              <button
+                title="Reset"
+                onClick={() => (demo ? restart() : change(defaults))}
+              >
+                <RotateCcw />
+              </button>
+              <Fullscreen />
+            </>
+          )}
+        </nav>
+        {warning > 0 && (
+          <button className="warning" onClick={() => warn(0)}>
+            {kiosk ? "Reset" : "Home"} in {warning}s · Tap to stay
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}
