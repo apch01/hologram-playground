@@ -2,7 +2,7 @@ export const experiences = [
   {
     id: "bubble-pop",
     title: "Bubble Pop",
-    hint: "Tap to pop nearby bubbles",
+    hint: "Pop with up to 10 fingers",
     load: () => import("./scenes/bubbles"),
   },
   {
@@ -14,7 +14,7 @@ export const experiences = [
   {
     id: "robot",
     title: "Pocket Robot",
-    hint: "Tap the robot to play",
+    hint: "Tap to play or let me copy you",
     load: () => import("./scenes/robot"),
   },
   {
@@ -26,7 +26,7 @@ export const experiences = [
   {
     id: "tower",
     title: "Tower Balance",
-    hint: "Tap to stack the blocks",
+    hint: "Tap to stack 15 blocks",
     load: () => import("./scenes/tower"),
   },
   {

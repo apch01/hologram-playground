@@ -6,11 +6,14 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build --target esnext",
     "preview": "vite preview",
-    "test": "node test.mjs"
+    "test": "node test.mjs",
+    "predev": "node scripts/prepare-tracking.mjs",
+    "prebuild": "node scripts/prepare-tracking.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.19.3",
     "@fontsource-variable/manrope": "^5.3.2",
+    "@mediapipe/tasks-vision": "0.10.22-rc.20250304",
     "@react-three/fiber": "^9.8.2",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",

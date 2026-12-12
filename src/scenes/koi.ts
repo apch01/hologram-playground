@@ -216,7 +216,7 @@ export function koi(parent: T.Group, i: number) {
       const extentY = 5.79 * (1 - m[14] / 18) - margin;
       left = Math.max(left, -extentX - m[12]);
       right = Math.min(right, extentX - m[12]);
-      bottom = Math.max(bottom, -extentY - m[13]);
+      bottom = Math.max(bottom, -7.87 * (1 - m[14] / 18) + margin - m[13]);
       top = Math.min(top, extentY - m[13]);
     }
     fish.position.x += left + right;

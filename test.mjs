@@ -43,7 +43,7 @@ try {
       const bubbles = root.children.filter(
         (o) => o.material?.isShaderMaterial && !o.userData.shadow,
       );
-      assert.equal(bubbles.length, 10);
+      assert.equal(bubbles.length, 24);
       assert.equal(
         new Set(bubbles.map((o) => o.material.uniforms.body.value.getHex()))
           .size,
@@ -53,9 +53,9 @@ try {
       // screen, but not a second generation or an already popped bubble.
       bubbles.forEach((o) => o.position.set(4, 6, 0));
       bubbles[0].position.set(0, 0, 0);
-      bubbles[1].position.set(2.55, 0, 0);
-      bubbles[2].position.set(-2.4, 0, 0);
-      bubbles[3].position.set(4, 0, 0);
+      bubbles[1].position.set(1.55, 0, 0);
+      bubbles[2].position.set(-1.62, 0, 0);
+      bubbles[3].position.set(2.07, 0, 0);
       game.pointer("down", 0, 0);
       assert.equal(score, 3);
       assert.equal(bubbles.filter((o) => !o.visible).length, 3);
@@ -65,7 +65,7 @@ try {
       game.pointer("up", 4, 0);
       game.pointer("down", 0, 0);
       assert.equal(score, 3);
-      game.pointer("down", 4, 0);
+      game.pointer("down", 2.07, 0);
       assert.equal(score, 4);
       assert.deepEqual(sounds.at(-1), ["pop", 1]);
       frames(105);
@@ -81,6 +81,19 @@ try {
         const shade = fish.children.find((o) => o.userData.shadow);
         assert.ok(shade?.isSkinnedMesh && shade.skeleton === spine);
       }
+      game.pointer("down", 0, 0);
+      game.pointer("move", 0, -8);
+      frames(210);
+      const food = root.children.filter(
+        (o) => o.geometry?.type === "SphereGeometry",
+      );
+      assert.equal(food.length, 12);
+      assert.ok(
+        food.every(
+          (o) => o.visible && o.position.y < -7.35 && o.position.y > -8,
+        ),
+      );
+      game.pointer("up", 0, -8);
       const pos = new Vector3();
       // Follow edge taps and ensure each spine stays on stage.
       for (let tick = 0; tick < 900; tick++) {
@@ -97,13 +110,21 @@ try {
             pos.setFromMatrixPosition(bone.matrixWorld);
             const scale = 18 / (18 - pos.z);
             assert.ok(
-              Math.abs(pos.x) * scale < 4.1 && Math.abs(pos.y) * scale < 5.6,
+              Math.abs(pos.x) * scale < 4.1 &&
+                pos.y * scale < 5.6 &&
+                pos.y * scale > -7.55,
             );
           }
       }
     } else if (demo.id === "tower") {
-      for (let i = 0; i < 9; i++) {
-        while (Math.abs(Math.sin(t * (1.63 + 0.15 * i))) > 0.025) frames(1);
+      for (let i = 0; i < 15; i++) {
+        let n = 0;
+        while (Math.abs(Math.sin(t * (1.63 + 0.15 * i))) > 0.025 && n++ < 210)
+          frames(1);
+        const blocks = root.children.filter((o) => o.userData.width);
+        assert.equal(blocks.length, i + 1);
+        if (i)
+          assert.ok(blocks[i].userData.width < blocks[i - 1].userData.width);
         game.pointer("down", 0, 0);
         frames(90);
         assert.equal(score, i + 1);
@@ -113,7 +134,33 @@ try {
       game.pointer("down", 0, 0);
       game.pointer("move", 1, 1);
       game.pointer("up", 1, 1);
-      if (demo.id === "robot") assert.equal(status, "Hello!");
+      if (demo.id === "robot") {
+        assert.equal(status, "Hello!");
+        const { readPose } = await server.ssrLoadModule("/src/mimic.ts");
+        assert.equal(readPose(null, 4 / 3), null);
+        const landmarks = Array.from({ length: 33 }, () => ({
+          x: 0.5,
+          y: 0.5,
+          visibility: 1,
+        }));
+        for (const i of [11, 13, 15]) {
+          landmarks[i].x = 0.7;
+          landmarks[i + 1].x = 0.3;
+        }
+        landmarks[13].y = 0.3;
+        landmarks[15].y = 0.1;
+        landmarks[14].y = 0.7;
+        landmarks[16].y = 0.9;
+        const pose = readPose(landmarks, 4 / 3);
+        assert.ok(pose.arms[0].lift > Math.PI / 2 && pose.arms[1].lift < 0.4);
+        game.mimic.pose = pose;
+        game.mimic.speaking = 1;
+        frames(50);
+        landmarks[11].visibility = 0.1;
+        assert.equal(readPose(landmarks, 4 / 3), null);
+        game.mimic.pose = null;
+        game.mimic.speaking = 0;
+      }
       if (demo.id === "gravity") {
         game.action();
         assert.equal(action, "Gravity: on");

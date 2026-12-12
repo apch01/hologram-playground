@@ -32,6 +32,7 @@ export function stopSounds() {
 }
 export function setSound(on: boolean) {
   enabled = on;
+  window.dispatchEvent(new Event("playground-sound"));
   try {
     localStorage.setItem(key, on ? "on" : "off");
   } catch {}

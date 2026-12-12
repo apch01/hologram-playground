@@ -15,6 +15,7 @@ export type Controls = {
 };
 export type Input = "down" | "move" | "up" | "cancel";
 export type Game = {
+  mimic?: import("./mimic").MirrorState;
   update: (dt: number, t: number) => void;
   pointer?: (type: Input, x: number, y: number) => void;
   action?: () => void;

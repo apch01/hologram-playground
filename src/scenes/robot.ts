@@ -1,3 +1,4 @@
+import type { MirrorState } from "../mimic";
 import {
   T,
   group,
@@ -19,9 +20,11 @@ function display(head: T.Group) {
   const glass = mat("#02081b", 0.37, 0.14);
   glass.envMapIntensity = 0.45;
   glass.toneMapped = false;
-  const face = { value: new T.Vector4() };
+  const face = { value: new T.Vector4() },
+    mouth = { value: 0 };
   glass.onBeforeCompile = (shader) => {
     shader.uniforms.face = face;
+    shader.uniforms.mouth = mouth;
     shader.vertexShader =
       "varying vec3 panel;\n" +
       shader.vertexShader.replace(
@@ -29,7 +32,7 @@ function display(head: T.Group) {
         "#include <begin_vertex>\npanel=position;",
       );
     shader.fragmentShader =
-      "varying vec3 panel; uniform vec4 face;\n" +
+      "varying vec3 panel; uniform vec4 face; uniform float mouth;\n" +
       shader.fragmentShader.replace(
         "#include <emissivemap_fragment>",
         `
@@ -43,7 +46,8 @@ function display(head: T.Group) {
         float lid=length(vec2(max(abs(eye.x)-.18,0.),eye.y))-.047;
         float eyes=mix(mix(pill,arch,joy),lid,blink);
         float smile=length(vec2(max(q.x-.23,0.),q.y+.233-min(.139,2.63*q.x*q.x)))-.046;
-        float d=min(eyes,smile);
+        float talk=length(vec2(q.x*.69,q.y+.266))-.06-.09*mouth;
+        float d=min(eyes,mix(smile,talk,step(.001,mouth)));
         float aa=max(fwidth(d)*.75,.006);
         float lit=1.-smoothstep(-aa,aa,d);
         float glow=exp(-8.*max(d,0.));
@@ -67,7 +71,7 @@ function display(head: T.Group) {
     n.set(n.x + 0.112 * x * n.z, n.y + 0.142 * y * n.z, n.z).normalize();
     normal.setXYZ(j, n.x, n.y, n.z);
   }
-  return face.value;
+  return { face: face.value, mouth };
 }
 
 const robot: Factory = (root, ui) => {
@@ -88,7 +92,7 @@ const robot: Factory = (root, ui) => {
     return mesh(parent, new T.CylinderGeometry(r, r, h, 32), material, 0, y);
   }
   box(head, shell, 4.26, 3.24, 2.84, 1.34);
-  const face = display(head);
+  const { face, mouth } = display(head);
   const aerial = group(head, 0.99, 1.38, 0);
   band(aerial, joint, 0.224, 0.32, 0.19);
   band(aerial, trim, 0.092, 0.6, 0.63);
@@ -152,6 +156,14 @@ const robot: Factory = (root, ui) => {
 
   const shade = shadow(root, 6.9);
   shade.scale.y = 0.46;
+  const mimic: MirrorState = { pose: null, speaking: 0 };
+  const tracked = {
+    tilt: 0,
+    turn: 0,
+    lean: 0,
+    arms: limbs.map(() => ({ lift: 0.4, bend: 0 })),
+  };
+  let blend = 0;
   const reactions = ["Hello!", "Dance party!", "Liftoff!", "Wheee!"];
   let t = 0,
     start = -5,
@@ -159,9 +171,10 @@ const robot: Factory = (root, ui) => {
     lookX = 0,
     lookY = 0;
   return {
+    mimic,
     pointer(type, x, y) {
       if (type === "down") {
-        if (Math.abs(x) > 3.8 || Math.abs(y + 1) > 5.1) return;
+        if (Math.abs(x) > 3.8 || Math.abs(y) > 5.1) return;
         mode = (mode + 1) % reactions.length;
         start = t;
         ui.status(reactions[mode]);
@@ -172,7 +185,18 @@ const robot: Factory = (root, ui) => {
         lookY = clamp((y - 0.8) / 3.5, -1, 1);
       }
     },
-    update(_, time) {
+    update(dt, time) {
+      const pose = mimic.pose,
+        easing = 1 - Math.exp(-dt * 10);
+      blend += ((pose ? 1 : 0) - blend) * easing;
+      if (pose) {
+        for (const key of ["tilt", "turn", "lean"] as const)
+          tracked[key] += (pose[key] - tracked[key]) * easing;
+        tracked.arms.forEach((arm, i) => {
+          arm.lift += (pose.arms[i].lift - arm.lift) * easing;
+          arm.bend += (pose.arms[i].bend - arm.bend) * easing;
+        });
+      }
       t = time;
       const a = Math.min(1, (t - start) / 2.35);
       if (a === 1 && start >= 0) {
@@ -186,7 +210,7 @@ const robot: Factory = (root, ui) => {
         spin = mode === 3 ? a * a * (3 - 2 * a) : 0;
       const beat = sin(t * 9);
       bot.position.y =
-        -1.16 + 0.204 * sin(2 * t) + jump * 1.07 + dance * 0.22 * beat;
+        0.32 + 0.204 * sin(2 * t) + jump * 1.07 + dance * 0.22 * beat;
       bot.rotation.set(
         -0.034,
         0.279 * sin(t * 1.34) + spin * 2 * pi,
@@ -212,6 +236,8 @@ const robot: Factory = (root, ui) => {
       );
       for (const { k, arm, wrist, leg, jet } of limbs) {
         const hello = k < 0 ? wave : 0;
+        arm.position.x = k * 1.117;
+        arm.rotation.x = 0;
         arm.rotation.z =
           k *
           (0.47 +
@@ -230,7 +256,30 @@ const robot: Factory = (root, ui) => {
         jet.position.set(0, -1.108 - 0.465 * jet.scale.y, 0.18);
         jet.material.opacity = 0.68 * jump;
       }
-      shade.scale.x = 0.82 - bot.position.y * 0.13;
+      if (blend > 0.001) {
+        const mix = (a: number, b: number) => a + (b - a) * blend;
+        bot.rotation.z = mix(bot.rotation.z, tracked.lean);
+        bot.rotation.y = mix(bot.rotation.y, tracked.turn * 0.38);
+        head.rotation.y = mix(head.rotation.y, tracked.turn);
+        head.rotation.z = mix(head.rotation.z, tracked.tilt - tracked.lean);
+        limbs.forEach(({ arm, wrist, k }, i) => {
+          arm.rotation.z = mix(arm.rotation.z, tracked.arms[i].lift * k);
+          wrist.rotation.z = mix(wrist.rotation.z, tracked.arms[i].bend * k);
+          // Rotate raised hands out past the visor.
+          arm.rotation.x = -0.32 * blend;
+          arm.position.x =
+            k *
+            (1.117 + 0.22 * blend * clamp(tracked.arms[i].lift - 1.2, 0, 1));
+        });
+      }
+      mouth.value = mimic.speaking * (0.51 + 0.49 * sin(t * 29));
+      if (mimic.speaking) {
+        head.rotation.x += 0.1 * sin(t * 22);
+        bars.forEach(
+          (bar, i) => (bar.scale.y = 0.46 + Math.abs(sin(t * 23 + i)) * 0.87),
+        );
+      }
+      shade.scale.x = 1 - bot.position.y * 0.13;
     },
   };
 };

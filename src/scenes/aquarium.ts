@@ -58,8 +58,8 @@ const aquarium: Factory = (root, ui) => {
         lastRipple = time;
       }
       tx = clamp(x, -3.4, 3.4);
-      ty = clamp(y, -4.2, 4.2);
-      if (type === "down" || type === "move") tap = time;
+      ty = clamp(y, -7.88, 4.2);
+      tap = time;
     },
     update(dt, t) {
       time = t;
@@ -74,15 +74,16 @@ const aquarium: Factory = (root, ui) => {
         ring.material.opacity = 0.48 * (1 - d / 1.7);
       });
       food.forEach((p, j) => {
-        p.visible = age < 2.8 - 0.105 * j;
+        const foodAge = down ? 0 : age;
+        p.visible = foodAge < 2.8 - 0.105 * j;
         if (!p.visible) return;
-        const r = (0.13 + 0.03 * age) * Math.sqrt(j + 0.1);
+        const r = (0.13 + 0.03 * foodAge) * Math.sqrt(j + 0.1);
         p.position.set(
           tx + r * cos(2.4 * j + age * 0.2),
-          ty + r * sin(2.4 * j + age * 0.2),
+          Math.max(-7.86, ty + r * sin(2.4 * j + age * 0.2)),
           0.12 * sin(j + t),
         );
-        p.scale.setScalar(clamp((2.8 - age - 0.105 * j) * 2, 0, 1));
+        p.scale.setScalar(clamp((2.8 - foodAge - 0.105 * j) * 2, 0, 1));
       });
       school.forEach((s, i) => {
         const { fish, target } = s;
@@ -91,7 +92,7 @@ const aquarium: Factory = (root, ui) => {
         if (follow)
           target.set(
             tx * 0.47 + 1.21 * cos(a),
-            ty * 0.52 + 1.58 * sin(a),
+            ty < -4.2 ? ty + 1.58 + 0.75 * sin(a) : ty * 0.52 + 1.58 * sin(a),
             (1 - i) * 1.28,
           );
         else target.set(2.24 * cos(a), 3.36 * sin(a), 1.12 * sin(a + 0.64));
@@ -119,7 +120,7 @@ const aquarium: Factory = (root, ui) => {
         fish.rotation.x +=
           k * (0.22 * sin(t * 0.95 + i * 4) + delta * 0.085 - fish.rotation.x);
         fish.position.x = clamp(fish.position.x, -2.67, 2.67);
-        fish.position.y = clamp(fish.position.y, -3.65, 3.65);
+        fish.position.y = clamp(fish.position.y, -6.45, 3.65);
         s.swim(dt, clamp(delta, -1, 1), s.pace);
       });
     },

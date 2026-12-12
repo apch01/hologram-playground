@@ -2,7 +2,7 @@
 
 [Open the gallery](https://hologram-playground.vercel.app)
 
-A touch-first React and Three.js gallery for portrait Proto Luma installations. All scenes use a 9:16 perspective stage, including when letterboxed on desktop. No tracking, camera, external assets at runtime or backend required.
+A touch-first React and Three.js gallery for portrait Proto Luma installations. All scenes use a 9:16 perspective stage, including when letterboxed on desktop. All games work with touch alone. Pocket Robot also offers optional camera and microphone input. Media processing runs on the device.
 
 ## Run
 
@@ -16,7 +16,19 @@ Use Node 22.12+ or 24, npm ci, then npm run dev. Run npm test for scene simulati
 
 ## Scene details
 
-Bubble Pop starts from the nearest tapped bubble and bursts its immediate neighbors, scoring once per bubble. Magic Aquarium uses a generated scale texture atlas on three animated 3D koi. Each koi casts a soft shadow just below its own animated spine. The texture coordinates in `src/scenes/koi.ts` correspond to the rows of `public/koi.webp`. Keep the atlas dimensions and fish alignment when replacing that asset.
+**Bubble Pop** displays 24 bubbles and accepts up to ten simultaneous pointers on supported hardware. Only close neighbors of the tapped bubble join a burst. Overlapping bursts score each bubble once.
+
+**Tower Balance** has 15 levels. Blocks travel farther and faster and become narrower with each successful landing.
+
+**Pocket Robot** works over HTTPS or localhost in a current Chrome or Edge browser with WebGL 2, OffscreenCanvas and AudioWorklet support. Each input requests permission separately.
+
+- **Mirror me** shows a mirrored preview at the top left. Stand back until the camera sees your shoulders, elbows and hands. The robot follows one person's upper body, head and arm movements.
+- **Echo voice** repeats short phrases with a robot effect after a pause or about six seconds. Listening pauses for playback. The sound toggle also stops the microphone.
+- Audio and video stay in memory on the device. Use the stop buttons to end capture. Reset, leaving the game, hiding the tab and the 60-second touch timeout also stop both inputs.
+
+The camera loads the [MediaPipe Pose Landmarker Lite model](https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task) from `public/pose-lite.task`. The npm build and dev scripts copy the [MediaPipe Tasks Vision](https://github.com/google-ai-edge/mediapipe) runtime into `public/tracking` so all assets are served locally. See the [Apache 2.0 license](public/mediapipe-license.txt).
+
+**Magic Aquarium** lets visitors hold and drag food to the lower edge. It uses a generated scale texture atlas on three animated 3D koi. Each koi casts a soft shadow just below its own animated spine. The texture coordinates in `src/scenes/koi.ts` correspond to the rows of `public/koi.webp`. Keep the atlas dimensions and fish alignment when replacing that asset.
 
 ## Adding a scene
 

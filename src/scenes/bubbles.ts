@@ -1,89 +1,44 @@
 import { T, mesh, mat, sin, cos, shadow, type Factory } from "../studio";
 
-// Each film has a base hue, a complementary glint and a different flow.
+// Stagger the rows and keep the middle right edge clear for the toolbar.
 const films = [
-  {
-    x: -2.39,
-    y: 2.67,
-    radius: 1.21,
-    body: "#7835fa",
-    flash: "#fd388e",
-    flow: 2.1,
-  },
-  {
-    x: 0.04,
-    y: 3.13,
-    radius: 0.76,
-    body: "#ff821e",
-    flash: "#ffda3a",
-    flow: 4.5,
-  },
-  {
-    x: 2.41,
-    y: 2.36,
-    radius: 1.03,
-    body: "#0086fb",
-    flash: "#18f9d7",
-    flow: 1.4,
-  },
-  {
-    x: -1.58,
-    y: 0.25,
-    radius: 0.92,
-    body: "#01ac88",
-    flash: "#cff447",
-    flow: 3.2,
-  },
-  {
-    x: 1.06,
-    y: 0.14,
-    radius: 1.46,
-    body: "#fc166c",
-    flash: "#ff9141",
-    flow: 2.5,
-  },
-  {
-    x: -2.71,
-    y: -1.68,
-    radius: 0.73,
-    body: "#de32e5",
-    flash: "#6452ff",
-    flow: 5.0,
-  },
-  {
-    x: -0.48,
-    y: -2.12,
-    radius: 1.04,
-    body: "#2f50df",
-    flash: "#19cef8",
-    flow: 3.7,
-  },
-  {
-    x: 2.41,
-    y: -2.59,
-    radius: 1.09,
-    body: "#fc5622",
-    flash: "#ff55b4",
-    flow: 1.8,
-  },
-  {
-    x: -2.03,
-    y: -3.93,
-    radius: 0.81,
-    body: "#03cbd2",
-    flash: "#7b64ff",
-    flow: 2.7,
-  },
-  {
-    x: 0.62,
-    y: -3.88,
-    radius: 0.93,
-    body: "#870cdf",
-    flash: "#34dbfc",
-    flow: 3.9,
-  },
-];
-
+  ["#7835fa", "#fd388e"],
+  ["#ff821e", "#ffda3a"],
+  ["#0086fb", "#18f9d7"],
+  ["#01ac88", "#cff447"],
+  ["#fc166c", "#ff9141"],
+  ["#de32e5", "#6452ff"],
+  ["#2f50df", "#19cef8"],
+  ["#fc5622", "#ff55b4"],
+  ["#03cbd2", "#7b64ff"],
+  ["#870cdf", "#34dbfc"],
+  ["#ff4665", "#ffe566"],
+  ["#1962ed", "#ec57ff"],
+  ["#ffa300", "#ff5326"],
+  ["#2ad494", "#1b79ea"],
+  ["#fb3398", "#ba43fc"],
+  ["#7fbe15", "#01ecd1"],
+  ["#5661ec", "#8bffac"],
+  ["#fa3958", "#ffae42"],
+  ["#18b9f2", "#dc3cff"],
+  ["#7461ff", "#45f3e1"],
+  ["#a755fc", "#ee7ea4"],
+  ["#00bf9f", "#e2ff66"],
+  ["#f128ce", "#ffdf4a"],
+  ["#3167fe", "#80f7fa"],
+].map(([body, flash], i) => {
+  const row = Math.floor(i / 4);
+  return {
+    body,
+    flash,
+    flow: 1.4 + ((i * 1.3) % 3.7),
+    x:
+      ((i % 4) - 1.5) * (row === 2 || row === 3 ? 1.81 : 1.98) +
+      (row % 2 ? 0.12 : -0.12),
+    y: 3.49 - 1.91 * row + 0.145 * sin(i * 2.1),
+    radius: 0.57 + 0.285 * (0.5 + 0.5 * cos(i * 2.19)),
+  };
+});
 const vertexShader = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vEye;
@@ -195,8 +150,9 @@ const bubbles: Factory = (root, ui) => {
       vertexShader,
       fragmentShader,
     });
-    const o = mesh(root, new T.SphereGeometry(radius, 64, 40), skin);
+    const o = mesh(root, new T.SphereGeometry(radius, 40, 28), skin);
     const shade = shadow(root, radius * 3.1);
+    shade.userData.opacity = 0.45;
     return { o, shade, radius, next: -1 };
   });
   function pop(i: number) {
@@ -250,7 +206,7 @@ const bubbles: Factory = (root, ui) => {
       const radius = center.radius * center.o.scale.x * f;
       pop(best);
       let count = 1;
-      // Just the original blast radius. Neighbors don't set off a second wave.
+      // Just the immediate neighbors. Neighbors don't set off a second wave.
       spheres.forEach(({ o, radius: r }, i) => {
         if (!o.visible || !o.scale.x) return;
         const g = project(o.position.z);
@@ -258,7 +214,7 @@ const bubbles: Factory = (root, ui) => {
           center.o.position.x * f - o.position.x * g,
           center.o.position.y * f - o.position.y * g,
         );
-        if (distance < radius + r * o.scale.x * g + 1.1) {
+        if (distance < radius + r * o.scale.x * g + 0.32) {
           pop(i);
           count++;
         }
@@ -282,7 +238,7 @@ const bubbles: Factory = (root, ui) => {
         const projection = (18 - z) / 18;
         o.position.set(
           (x + 0.22 * sin(phase) + 0.075 * sin(phase * 2.2)) * projection,
-          (y + 0.34 * cos(phase * 0.9) + 0.085 * sin(phase * 1.8)) * projection,
+          (y + 0.24 * cos(phase * 0.9) + 0.085 * sin(phase * 1.8)) * projection,
           z,
         );
         shade.position.x = o.position.x / projection;

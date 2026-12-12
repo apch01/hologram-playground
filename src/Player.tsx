@@ -28,6 +28,7 @@ import {
   type Input,
 } from "./studio";
 import "./player.css";
+import { RobotPanel } from "./RobotPanel";
 import { SoundButton } from "./SoundButton";
 import { unlockSound, playSound, stopSounds } from "./sound";
 
@@ -89,7 +90,8 @@ function Stage({
       if (o.userData.shadow)
         (
           o as T.Mesh<T.PlaneGeometry, T.ShaderMaterial>
-        ).material.uniforms.strength.value = settings.shadow / 100;
+        ).material.uniforms.strength.value =
+          (settings.shadow / 100) * (o.userData.opacity ?? 1);
     });
   }, [settings, scene, controls]);
   useFrame((state, delta) => {
@@ -157,7 +159,10 @@ export default function Player({
   });
   const kiosk =
     !!demo && new URLSearchParams(location.search).get("kiosk") === "1";
+  const [session, renew] = useState(0);
   function restart() {
+    renew((n) => n + 1);
+    fingers.current.clear();
     write("");
     label("");
     points(undefined);
@@ -205,14 +210,16 @@ export default function Player({
     }, 250);
     return () => clearInterval(id);
   }, [controls, demo]);
-  const finger = useRef(-1);
+  const fingers = useRef(new Set<number>());
   function input(e: PointerEvent<HTMLDivElement>, type: Input) {
     const el = e.currentTarget;
-    if (type === "down" && finger.current < 0) {
-      finger.current = e.pointerId;
+    const active = fingers.current;
+    if (type === "down") {
+      if (active.size >= (demo?.id === "bubble-pop" ? 10 : 1)) return;
+      active.add(e.pointerId);
       el.setPointerCapture(e.pointerId);
     }
-    if (e.pointerId !== finger.current) return;
+    if (!active.has(e.pointerId)) return;
     last.current = Date.now();
     const rect = el.getBoundingClientRect();
     game.current?.pointer?.(
@@ -220,7 +227,7 @@ export default function Player({
       ((e.clientX - rect.left) / rect.width - 0.5) * 9,
       (0.5 - (e.clientY - rect.top) / rect.height) * 16,
     );
-    if (type === "up" || type === "cancel") finger.current = -1;
+    if (type === "up" || type === "cancel") active.delete(e.pointerId);
   }
   const ActionIcon =
     demo?.id === "gravity"
@@ -248,6 +255,7 @@ export default function Player({
           onPointerDown={(e) => input(e, "down")}
           onPointerMove={(e) => input(e, "move")}
           onPointerUp={(e) => input(e, "up")}
+          onLostPointerCapture={(e) => input(e, "cancel")}
           onPointerCancel={(e) => input(e, "cancel")}
         >
           {factory ? (
@@ -268,6 +276,9 @@ export default function Player({
             <div className="loading">Loading…</div>
           )}
         </div>
+        {demo?.id === "robot" && factory && (
+          <RobotPanel key={session} game={game} />
+        )}
         <div className="hud">
           <h1>{demo?.title ?? "Calibration"}</h1>
           <div>
@@ -275,7 +286,8 @@ export default function Player({
           </div>
           {score !== undefined && (
             <b>
-              Score {score}　 Best {best}
+              Score {score}
+              {demo?.id === "tower" && " / 15"}　 Best {best}
             </b>
           )}
         </div>

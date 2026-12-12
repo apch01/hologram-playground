@@ -39,7 +39,9 @@ function badge() {
 const tower: Factory = (root, ui) => {
   const { world, step, dispose } = simulation(-21);
   ui.score(0);
-  const h = 0.79;
+  world.numSolverIterations = 12;
+  const h = 0.61,
+    goal = 15;
   const base = box(
     root,
     mat("#333062", 0.58, 0.21),
@@ -55,9 +57,9 @@ const tower: Factory = (root, ui) => {
   const floor = shadow(root, 9);
   const firstY = base.position.y + 0.275 + h / 2;
   floor.scale.y = 0.36;
-  const lamps = Array.from({ length: 9 }, (_, i) => {
+  const lamps = Array.from({ length: goal }, (_, i) => {
     const lamp = new T.MeshBasicMaterial({ color: "#807bbc" });
-    box(base, lamp, 0.345, 0.081, 0.031, 0.015, (i - 4) * 0.525, 0, 1.35);
+    box(base, lamp, 0.21, 0.081, 0.031, 0.015, (i - 7) * 0.33, 0, 1.35);
     return lamp;
   });
   // Falling points mark the path without covering the blocks or controls.
@@ -94,14 +96,16 @@ const tower: Factory = (root, ui) => {
       clearcoat: 1,
       clearcoatRoughness: 0.12,
     });
-    const piece = box(root, coating, 3.25, h, 2.1, 0.145, 0, 3.65);
+    const width = 3.25 - 0.085 * blocks.length;
+    const piece = box(root, coating, width, h, 2.1, 0.145, 0, 3.65);
+    piece.userData.width = width;
     const pos = piece.geometry.attributes.position;
     const rgb = [],
       top = new T.Color(high),
       tint = new T.Color();
     for (let j = 0; j < pos.count; j++) {
       const y = pos.getY(j) / h + 0.5;
-      const weight = 0.77 * y + 0.23 * (pos.getX(j) / 3.25 + 0.5);
+      const weight = 0.77 * y + 0.23 * (pos.getX(j) / width + 0.5);
       tint
         .set(low)
         .lerp(top, weight)
@@ -111,7 +115,17 @@ const tower: Factory = (root, ui) => {
     piece.geometry.setAttribute("color", new T.Float32BufferAttribute(rgb, 3));
     mesh(piece, emblem, porcelain, 0, 0, 1.05);
     for (const k of [-1, 1])
-      box(piece, porcelain, 0.43, 0.044, 0.024, 0.012, k * 1.01, 0, 1.05);
+      box(
+        piece,
+        porcelain,
+        0.43,
+        0.044,
+        0.024,
+        0.012,
+        k * width * 0.31,
+        0,
+        1.05,
+      );
     return piece;
   }
   let pending: T.Mesh | undefined = slab(),
@@ -139,9 +153,12 @@ const tower: Factory = (root, ui) => {
           .setCcdEnabled(true),
       );
       world.createCollider(
-        R.ColliderDesc.roundCuboid(1.545, h / 2 - 0.08, 0.97, 0.08).setFriction(
-          0.86,
-        ),
+        R.ColliderDesc.roundCuboid(
+          pending.userData.width / 2 - 0.08,
+          h / 2 - 0.08,
+          0.97,
+          0.08,
+        ).setFriction(0.86),
         body,
       );
       pending.userData.falling = true;
@@ -189,7 +206,8 @@ const tower: Factory = (root, ui) => {
         spark.scale.setScalar(0.56 * (1 - age / 0.62));
       });
       if (pending && !over)
-        pending.position.x = 2.47 * sin(t * (1.63 + 0.15 * score));
+        pending.position.x =
+          (2.47 + score * 0.022) * sin(t * (1.63 + 0.15 * score));
       const distance =
         (pending?.position.y ?? 0) -
         h / 2 -
@@ -213,7 +231,7 @@ const tower: Factory = (root, ui) => {
         }
         lamps[score].color.set("#4dfff3");
         ui.score(++score);
-        if (score === 9) finish(true);
+        if (score === goal) finish(true);
         else pending = slab();
       }
     },
