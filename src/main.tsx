@@ -56,7 +56,6 @@ function Gallery() {
         <div className="wrap bar">
           <div className="brand">
             <img src="/mark.svg" alt="" />
-            Proto Luma
           </div>
           <nav>
             <button title="Calibration" onClick={() => go("/calibration")}>
