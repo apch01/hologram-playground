@@ -10,7 +10,6 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
 import {
   House,
   RotateCcw,
-  Eraser,
   ArrowDownToLine,
   Orbit,
   Waves,
@@ -262,9 +261,7 @@ export default function Player({
       ? action === "Gravity: on"
         ? ArrowDownToLine
         : Orbit
-      : demo?.id === "garden"
-        ? Eraser
-        : Play;
+      : Play;
   if (error) throw Error("Could not load module");
   return (
     <div

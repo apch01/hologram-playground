@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { createServer } from "vite";
 import { Group, Vector3 } from "three";
 import assert from "node:assert/strict";
@@ -8,8 +9,33 @@ const server = await createServer({
   configFile: false,
 });
 try {
-  const { experiences } = await server.ssrLoadModule("/src/registry.ts");
+  const { experiences, gallery, viewer } =
+    await server.ssrLoadModule("/src/registry.ts");
   assert.equal(new Set(experiences.map((e) => e.id)).size, experiences.length);
+  assert.ok(gallery.includes(viewer));
+  assert.ok(!gallery.some(({ id }) => id === "garden"));
+  const { collection } = await server.ssrLoadModule("/src/exhibit.ts");
+  assert.ok(
+    JSON.parse(readFileSync("public/models/land.json", "utf8")).features.length,
+  );
+  assert.equal(
+    readFileSync("public/models/preview.webp").toString("ascii", 8, 12),
+    "WEBP",
+  );
+  for (const { file } of collection) {
+    if (!file) continue;
+    const data = readFileSync("public/models/" + file + ".glb");
+    assert.equal(data.toString("ascii", 0, 4), "glTF");
+    assert.equal(data.readUInt32LE(8), data.length);
+    const model = JSON.parse(
+      data.toString("utf8", 20, 20 + data.readUInt32LE(12)),
+    );
+    assert.ok(model.meshes.length);
+    assert.ok(
+      [...model.buffers, ...(model.images ?? [])].every((asset) => !asset.uri),
+    );
+  }
+  console.log("Viewer assets verified");
   for (const demo of experiences) {
     const { default: build } = await demo.load();
     const root = new Group();
@@ -348,18 +374,12 @@ try {
         game.mimic.pose = null;
         game.mimic.speaking = 0;
       }
-      if (demo.id === "garden") {
-        game.action();
-        assert.equal(root.children.filter((o) => o.visible).length, 0);
-        game.pointer("down", 0, 0);
-      }
     }
     frames(120);
     const expected = {
       "bubble-pop": "pop",
       aquarium: "feed",
       robot: "robot",
-      garden: "bloom",
       tower: "land",
       gravity: "gravity",
     };

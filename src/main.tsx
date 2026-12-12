@@ -18,8 +18,9 @@ import {
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
 import { SoundButton } from "./SoundButton";
-import { experiences } from "./registry";
+import { experiences, gallery, viewer } from "./registry";
 
+const Viewer = lazy(() => import("./Viewer"));
 const Player = lazy(() => import("./Player"));
 function go(url: string) {
   history.pushState({}, "", url);
@@ -71,7 +72,7 @@ function Gallery() {
       </header>
       <section className="wrap">
         <div className="grid">
-          {experiences.map(({ id, title, hint }, i) => (
+          {gallery.map(({ id, title, hint }, i) => (
             <a
               key={id}
               href={"/poc/" + id}
@@ -85,10 +86,17 @@ function Gallery() {
               <div
                 className="preview"
                 aria-hidden="true"
-                style={{
-                  backgroundPosition:
-                    (i % 3) * 50 + "% " + Math.floor(i / 3) * 100 + "%",
-                }}
+                style={
+                  id === viewer.id
+                    ? {
+                        background:
+                          "center / contain no-repeat url(/models/preview.webp)",
+                      }
+                    : {
+                        backgroundPosition:
+                          (i % 3) * 50 + "% " + Math.floor(i / 3) * 100 + "%",
+                      }
+                }
               />
               <div className="caption">
                 <div>
@@ -136,18 +144,25 @@ function App() {
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);
+  const showViewer = path === "/poc/" + viewer.id;
   const demo = experiences.find((d) => path === "/poc/" + d.id);
   useEffect(() => {
-    const title = demo?.title ?? (path === "/calibration" ? "Calibration" : "");
+    const title = showViewer
+      ? viewer.title
+      : (demo?.title ?? (path === "/calibration" ? "Calibration" : ""));
     document.title = title
       ? title + " · Hologram Playground"
       : "Hologram Playground";
   }, [path]);
-  if (!demo && path != "/calibration") return <Gallery />;
+  if (!showViewer && !demo && path != "/calibration") return <Gallery />;
   return (
     <Failure key={path}>
       <Suspense fallback={<div className="loading">Loading studio…</div>}>
-        <Player demo={demo} home={() => go("/")} />
+        {showViewer ? (
+          <Viewer home={() => go("/")} />
+        ) : (
+          <Player demo={demo} home={() => go("/")} />
+        )}
       </Suspense>
     </Failure>
   );

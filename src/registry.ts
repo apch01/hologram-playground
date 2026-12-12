@@ -29,11 +29,11 @@ export const experiences = [
     hint: "Tap to stack 15 blocks",
     load: () => import("./scenes/tower"),
   },
-  {
-    id: "garden",
-    title: "Magic Garden",
-    hint: "Tap to grow, drag for butterflies",
-    load: () => import("./scenes/garden"),
-  },
 ];
 export type Demo = (typeof experiences)[number];
+export const viewer = {
+  id: "viewer",
+  title: "3D Viewer",
+  hint: "Rotate, zoom and light the collection",
+};
+export const gallery = [...experiences, viewer];

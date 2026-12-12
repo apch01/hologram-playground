@@ -11,10 +11,12 @@ Use Node 22.12+ or 24, npm ci, then npm run dev. Run npm test for scene simulati
 ## Device setup
 
 1. Set the display to portrait (1080 × 1920 or 2160 × 3840). Open /calibration. Check the reference sphere, shadows and depth markers on the actual unit. Compare white and black at the intended viewing distance. Brightness changes lighting on the subjects. Reset restores the defaults.
-2. Open / and select fullscreen. Choose a tile or open /poc/bubble-pop, /poc/aquarium, /poc/robot, /poc/gravity, /poc/tower or /poc/garden directly. A touch screen or mouse is required to play.
+2. Open / and select fullscreen. Choose a tile or open /poc/bubble-pop, /poc/aquarium, /poc/robot, /poc/gravity, /poc/tower or /poc/viewer directly. A touch screen or mouse is required to play.
 3. Use the translucent controls at the middle of the right edge to return home, restart or enter fullscreen. The speaker button in the gallery and every scene switches effects on or off across the playground, including kiosk mode. Sound defaults to on and starts after interaction. The setting persists across visits on this browser. After 55 idle seconds a prompt appears. At 60 seconds the gallery returns. For a dedicated installation, append ?kiosk=1 to a scene URL and use the browser's kiosk mode. This hides navigation and restarts that scene after inactivity. Settings and high scores are local to this browser.
 
 ## Scene details
+
+**3D Viewer** includes a World Cup tribute, the Townley Greyhounds, an antique camera, a watch and a concept car. Drag to orbit, pinch or scroll to zoom, drag with two fingers to pan and double-tap to inspect a detail. Use Light for X/Y/Z and brightness, Scene for backgrounds and finishes, and Spin for automatic rotation. Models ship with the site and load on selection. See [credits](public/models/credits.txt).
 
 **Bubble Pop** displays 24 bubbles and accepts up to ten simultaneous pointers on supported hardware. Only close neighbors of the tapped bubble join a burst. Overlapping bursts score each bubble once.
 

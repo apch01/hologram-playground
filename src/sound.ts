@@ -56,9 +56,7 @@ export type Effect =
   | "land"
   | "win"
   | "fall"
-  | "bloom"
-  | "flutter"
-  | "clear";
+  | "exhibit";
 export function playSound(effect: Effect, value = 0) {
   if (!enabled || !context || context.state === "closed" || document.hidden)
     return;
@@ -150,21 +148,14 @@ export function playSound(effect: Effect, value = 0) {
       tone(398, 67, 0.48, 0.29, 0, "triangle");
       tone(169, 55, 0.23, 0.21, 0.15);
       break;
-    case "bloom":
+    case "exhibit":
       bells(
         [
           [523, 659, 784],
           [587, 784, 988],
           [659, 880, 1047],
-        ][value % 3],
+        ][(value + 3) % 3],
       );
-      break;
-    case "flutter":
-      tone(1080, 1480, 0.135, 0.08);
-      tone(1570, 1318, 0.1, 0.06, 0.055);
-      break;
-    case "clear":
-      bells([784, 659, 523], 0.05);
       break;
   }
 }

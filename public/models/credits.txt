@@ -1,0 +1,33 @@
+Hologram Playground • 3D Viewer
+
+World Cup Tribute
+Original procedural design by Hologram Playground. Unofficial, inspired by the World Cup.
+Land relief from Natural Earth, 1:110m land, public domain.
+https://www.naturalearthdata.com/
+
+Townley Greyhounds
+Roman marble in the British Museum, 1st–2nd century.
+Scan from Oliver Laric's Three D Scans, reduced and converted to GLB for display.
+https://threedscans.com/uncategorized/the-townley-greyhounds/
+
+Unmodified Khronos glTF Sample Assets
+
+AntiqueCamera
+© 2018 UX3D, Maximillan Kamps, CC0 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/AntiqueCamera
+
+ChronographWatch
+© 2025 Darmstadt Graphics Group GmbH. Eric Chadwick, CC BY 4.0.
+Adapted from Chronograph Watch Mudmaster by graphiccompressor, https://skfb.ly/oAsPA
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/ChronographWatch
+
+CarConcept
+© 2024 Darmstadt Graphics Group GmbH. Eric Chadwick, CC BY 4.0.
+Adapted from a public domain car model by Unity Fan.
+https://github.com/KhronosGroup/glTF-Sample-Assets/tree/main/Models/CarConcept
+
+CC BY 4.0 license
+https://creativecommons.org/licenses/by/4.0/
+
+Logos and trademarks remain the property of UX3D, Khronos Group and Darmstadt Graphics Group. No affiliation or endorsement is implied.
