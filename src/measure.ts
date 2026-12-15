@@ -1,5 +1,3 @@
-import type { Point } from "./mimic";
-
 // Energy averages must be taken before conversion to decibels.
 export const decibels = (power: number) =>
   10 * Math.log10(Math.max(power, 1e-10));
@@ -11,19 +9,6 @@ export function levels(samples: Float32Array) {
     peak = Math.max(peak, Math.abs(x));
   }
   return { power: sum / samples.length, peak };
-}
-export function bodySpan(points: Point[]) {
-  if (
-    ![0, 11, 12, 23, 24, 25, 26, 27, 28, 29, 30].every((i) => {
-      const p = points[i];
-      return (
-        p && p.visibility > 0.6 && p.x > 0 && p.x < 1 && p.y > 0 && p.y < 1
-      );
-    })
-  )
-    return 0;
-  const span = (points[29].y + points[30].y) / 2 - points[0].y;
-  return span > 0.23 && points[0].y > span * 0.07 ? span : 0;
 }
 export function imageStats(p: Uint8ClampedArray, width: number) {
   let light = 0,

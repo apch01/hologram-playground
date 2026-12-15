@@ -14,9 +14,9 @@ The project began as hologram-POC, a collection of touch experiences for 86-inch
 | `/poc/gravity` | Drag and toss objects. Toggle depth and keep scale and shadows consistent with Z movement. |
 | `/poc/tower` | Stack up to 15 blocks with increasing difficulty. |
 | `/poc/viewer` | Orbit by dragging, pinch or scroll to zoom, pan with two fingers and double-tap for detail. Keep XYZ lighting, adjustable soft shadows, custom colors, finishes, spin and Hide UI. Tap once to restore controls. |
-| `/poc/diagnostics` | Kiosk Diagnostics tests microphone pickup, browser processing, camera image quality, zoom, pose and calibrated height. See the [test procedure](README.md#kiosk-diagnostics). |
+| `/poc/diagnostics` | Kiosk Diagnostics tests microphone pickup, browser processing, camera image quality, zoom and pose. Selecting a mode starts capture and reports browser capabilities. Only verified resolutions are selectable. See the [test procedure](README.md#kiosk-diagnostics). |
 
-Magic Garden was replaced by 3D Viewer. Settings replaced the Calibration label. The old `/calibration` route remains available. Settings persist in the current browser. Brightness and shadow sliders run from 0% to 180%. The default inactivity interval is 60 seconds. Append `?kiosk=1` to a scene URL for a dedicated display. With auto-return enabled, kiosk mode resets the experience in place. Turning it off still leaves media timeouts active in Pocket Robot and Kiosk Diagnostics.
+Magic Garden was replaced by 3D Viewer. Settings replaced the Calibration label. The old `/calibration` route remains available. Settings persist in the current browser. Brightness and shadow sliders run from 0% to 180%. The default inactivity interval is 60 seconds. Append `?kiosk=1` to a scene URL for a dedicated display. With auto-return enabled, kiosk mode resets the experience in place. Turning it off still leaves the media timeout active in Pocket Robot. Kiosk Diagnostics has no inactivity timeout or automatic return.
 
 ## Where to make changes
 

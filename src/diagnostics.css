@@ -234,3 +234,27 @@
     font-size: 0.8em;
   }
 }
+.lab .features {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.4em 1em;
+  font-size: 0.92em;
+  margin: 0.85em 0;
+}
+.lab .features dt {
+  color: #635f7a;
+}
+.lab .features dd {
+  margin: 0;
+  font-weight: 750;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.lab .flags button span {
+  font-size: 0.9em;
+  font-weight: 500;
+}
+.lab .flags button:disabled {
+  opacity: 0.78;
+  cursor: default;
+}

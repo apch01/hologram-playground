@@ -10,9 +10,16 @@ import {
   ScanLine,
 } from "lucide-react";
 import { Fullscreen } from "./main";
-import { saved } from "./settings";
+import {
+  modes,
+  matches,
+  applyMode,
+  probeModes,
+  type Mode,
+  type Support,
+} from "./capabilities";
 import { track, type Point } from "./mimic";
-import { bodySpan, levels, decibels, imageStats } from "./measure";
+import { levels, decibels, imageStats } from "./measure";
 import "./diagnostics.css";
 
 const flags = [
@@ -48,8 +55,7 @@ export default function Diagnostics({ home }: { home: () => void }) {
     [waiting, wait] = useState(false),
     [rows, results] = useState<Row[]>([]);
   const active = useRef<MediaStream | null>(null),
-    generation = useRef(0),
-    last = useRef(Date.now());
+    generation = useRef(0);
   const kiosk = new URLSearchParams(location.search).get("kiosk") === "1";
   function stop(message = "") {
     generation.current++;
@@ -65,15 +71,15 @@ export default function Diagnostics({ home }: { home: () => void }) {
     pick("");
     list([]);
   }
-  async function start() {
+  async function start(useCamera = camera, selected = device) {
     stop();
     const token = generation.current;
     wait(true);
     try {
       if (!navigator.mediaDevices?.getUserMedia) throw Error();
-      const selection = device ? { deviceId: { exact: device } } : {};
+      const selection = selected ? { deviceId: { exact: selected } } : {};
       const s = await navigator.mediaDevices.getUserMedia(
-        camera
+        useCamera
           ? {
               video: {
                 ...selection,
@@ -89,7 +95,6 @@ export default function Diagnostics({ home }: { home: () => void }) {
         return;
       }
       active.current = s;
-      last.current = Date.now();
       wait(false);
       set(s);
       const t = s.getTracks()[0];
@@ -103,7 +108,9 @@ export default function Diagnostics({ home }: { home: () => void }) {
         .catch(() => []);
       if (token === generation.current)
         list(
-          all.filter((d) => d.kind === (camera ? "videoinput" : "audioinput")),
+          all.filter(
+            (d) => d.kind === (useCamera ? "videoinput" : "audioinput"),
+          ),
         );
     } catch (e) {
       if (token === generation.current) stop(describe(e));
@@ -116,41 +123,23 @@ export default function Diagnostics({ home }: { home: () => void }) {
     };
     window.addEventListener("pagehide", leave);
     document.addEventListener("visibilitychange", visible);
-    const timer = setInterval(() => {
-      if (Date.now() - last.current >= 60000) {
-        last.current = Date.now();
-        leave();
-        if (saved().autoReturn) {
-          if (kiosk) reset();
-          else home();
-        }
-      }
-    }, 500);
     return () => {
-      clearInterval(timer);
       window.removeEventListener("pagehide", leave);
       document.removeEventListener("visibilitychange", visible);
       stop();
     };
   }, []);
   function selectPanel(next: boolean) {
-    if (camera === next) return;
-    stop();
-    pick("");
-    list([]);
-    tab(next);
+    if (camera !== next) {
+      pick("");
+      list([]);
+      tab(next);
+      void start(next, "");
+    } else if (!stream && !waiting) void start();
     window.scrollTo(0, 0);
   }
-  const touch = () => {
-    last.current = Date.now();
-  };
   return (
-    <main
-      className="lab"
-      onPointerDownCapture={touch}
-      onKeyDownCapture={touch}
-      onWheelCapture={touch}
-    >
+    <main className="lab">
       <div className="bench">
         <div className="labhead">
           <span>Hologram Playground</span>
@@ -218,8 +207,8 @@ export default function Diagnostics({ home }: { home: () => void }) {
               aria-label="Input device"
               value={device}
               onChange={(e) => {
-                stop();
                 pick(e.target.value);
+                void start(camera, e.target.value);
               }}
             >
               {devices.map((d, i) => (
@@ -236,17 +225,16 @@ export default function Diagnostics({ home }: { home: () => void }) {
               <h2>{camera ? "Check the camera" : "Check voice pickup"}</h2>
               <p>
                 {camera
-                  ? "Inspect detail, zoom and frame rate. Track body landmarks and calibrate height at a fixed floor mark."
+                  ? "Inspect detail, zoom and frame rate. Check capture modes, depth information and body tracking."
                   : "Measure room noise and speech at marked distances. Repeat with processing on and off to compare the results."}
               </p>
             </div>
           )}
           <p>
-            Local processing only · Capture stops after 60 seconds without
-            touch.{" "}
-            {devices.length > 1
-              ? "After switching input, press Start again."
-              : ""}
+            {stream
+              ? "Live until you stop, leave or hide this page."
+              : "Select a mode to start its device and check capabilities."}{" "}
+            Processing stays on this device.
           </p>
         </section>
         {stream &&
@@ -297,6 +285,15 @@ function AudioTest({
   save: (row: Row) => void;
 }) {
   const t = stream.getAudioTracks()[0];
+  const caps = t.getCapabilities?.();
+  function control(key: (typeof flags)[number]) {
+    const values = caps?.[key];
+    if (values?.length === 1) return values[0] ? "Fixed on" : "Fixed off";
+    if (settings[key] === undefined) return "Not reported";
+    return values?.includes(true) && values.includes(false)
+      ? "Adjustable"
+      : "Control unknown";
+  }
   const [settings, refresh] = useState(t.getSettings()),
     [distance, mark] = useState("1"),
     [meter, setMeter] = useState({ db: -100, peak: 0 }),
@@ -455,6 +452,30 @@ function AudioTest({
   return (
     <>
       <section>
+        <h2>Microphone capabilities</h2>
+        <dl className="features">
+          <dt>Sample rate</dt>
+          <dd>
+            {settings.sampleRate ? settings.sampleRate + " Hz" : "Not reported"}
+          </dd>
+          <dt>Channels</dt>
+          <dd>
+            {settings.channelCount ?? "Not reported"}
+            {caps?.channelCount?.max ? " · up to " + caps.channelCount.max : ""}
+          </dd>
+          <dt>Sample size</dt>
+          <dd>
+            {settings.sampleSize
+              ? settings.sampleSize + " bit"
+              : "Not reported"}
+          </dd>
+          <dt>Clip playback</dt>
+          <dd>
+            {typeof MediaRecorder === "undefined"
+              ? "Unavailable"
+              : "Recorder available"}
+          </dd>
+        </dl>
         <div className="line">
           <h2>Input level</h2>
           <b>{meter.db.toFixed(1)} dBFS</b>
@@ -463,9 +484,7 @@ function AudioTest({
         <meter min="-90" max="0" value={meter.db} />
         <p>
           Peak {decibels(meter.peak ** 2).toFixed(1)} dBFS{" "}
-          {meter.peak >= 0.99 ? "· Clip risk" : ""} ·{" "}
-          {settings.sampleRate ?? "—"} Hz · {settings.channelCount ?? "—"}{" "}
-          channels
+          {meter.peak >= 0.99 ? "· Clip risk" : ""}
         </p>
         <h3>Browser processing</h3>
         <div className="flags">
@@ -473,10 +492,16 @@ function AudioTest({
             <button
               key={k}
               aria-pressed={settings[k]}
-              disabled={!!phase || changing || settings[k] === undefined}
+              disabled={
+                !!phase ||
+                changing ||
+                settings[k] === undefined ||
+                caps?.[k]?.length === 1
+              }
               onClick={() => toggle(k)}
             >
               {labels[i]}
+              <span>{control(k)}</span>
               <b>
                 {settings[k] === undefined
                   ? "Unknown"
@@ -550,6 +575,11 @@ function Camera({
     | (MediaTrackCapabilities & {
         zoom?: { min: number; max: number; step: number };
         focusMode?: string[];
+        torch?: boolean;
+        whiteBalanceMode?: string[];
+        exposureMode?: string[];
+        depthNear?: unknown;
+        depthFar?: unknown;
       })
     | undefined;
   const [settings, refresh] = useState(t.getSettings()),
@@ -558,14 +588,45 @@ function Camera({
   const [stats, update] = useState({ fps: 0, light: 0, edge: "—" }),
     [tracking, toggle] = useState(false),
     [status, report] = useState(""),
-    [span, setSpan] = useState(0),
-    [height, type] = useState("170"),
-    [scale, calibrate] = useState(0),
+    [support, setSupport] = useState<Record<string, Support>>({}),
+    [busy, lock] = useState(true),
     [error, warn] = useState("");
   const zoomRange = caps?.zoom;
-  const candidates = devices.filter((d) =>
-    /depth|tof\b|realsense|kinect/i.test(d.label),
+  const depthHint = /depth|tof\b|realsense|kinect|time.of.flight/i;
+  const otherDepth = devices.filter(
+    (d) => d.deviceId !== settings.deviceId && depthHint.test(d.label),
   );
+  const depthRange = caps?.depthNear != null || caps?.depthFar != null;
+  function sync() {
+    refresh(t.getSettings());
+    setZoom((t.getSettings() as { zoom?: number }).zoom ?? 1);
+  }
+  useEffect(() => {
+    probeModes(t)
+      .then(setSupport)
+      .catch(() =>
+        warn("Could not restore the starting mode. Restart to check again."),
+      )
+      .finally(() => {
+        sync();
+        lock(false);
+      });
+  }, [t]);
+  async function selectMode(mode: Mode) {
+    lock(true);
+    warn("");
+    const state = await applyMode(t, mode);
+    if (state !== "Verified") {
+      setSupport((old) => ({ ...old, [mode.name]: state }));
+      warn(
+        "Camera could not deliver " +
+          mode.name +
+          ". Check the current capture size.",
+      );
+    }
+    sync();
+    lock(false);
+  }
   useEffect(() => {
     const v = video.current!;
     v.srcObject = stream;
@@ -598,12 +659,8 @@ function Camera({
     if (!tracking) return;
     report("Loading pose model…");
     const c = overlay.current!.getContext("2d")!;
-    let smoothed = 0;
     function draw(p: Point[] | null) {
       c.clearRect(0, 0, 1000, 1000);
-      const size = p ? bodySpan(p) : 0;
-      smoothed = size ? (smoothed ? 0.75 * smoothed + 0.25 * size : size) : 0;
-      setSpan(smoothed);
       if (!p) return;
       c.lineWidth = 5;
       c.strokeStyle = "#55ffdd";
@@ -659,18 +716,95 @@ function Camera({
   }, [tracking]);
   async function adjust(change: MediaTrackConstraints) {
     warn("");
-    calibrate(0);
-    toggle(false);
+    lock(true);
     try {
       await t.applyConstraints({ ...t.getConstraints(), ...change });
-      refresh(t.getSettings());
-      setZoom((t.getSettings() as { zoom?: number }).zoom ?? 1);
+      sync();
     } catch {
       warn("Unsupported camera setting. Current stream retained.");
+    } finally {
+      lock(false);
     }
   }
   return (
     <>
+      <section>
+        <h2>Camera capabilities</h2>
+        <dl className="features">
+          <dt>Frame rate</dt>
+          <dd>
+            {settings.frameRate
+              ? Math.round(settings.frameRate) + " fps"
+              : "Not reported"}
+            {caps?.frameRate?.max
+              ? " · up to " + Math.round(caps.frameRate.max)
+              : ""}
+          </dd>
+          <dt>Device zoom</dt>
+          <dd>
+            {zoomRange && zoomRange.max > zoomRange.min
+              ? zoomRange.min + "–" + zoomRange.max + "×"
+              : "No control exposed"}
+          </dd>
+          <dt>Focus</dt>
+          <dd>{caps?.focusMode?.join(", ") || "Not reported"}</dd>
+          <dt>Exposure</dt>
+          <dd>{caps?.exposureMode?.join(", ") || "Not reported"}</dd>
+          <dt>White balance</dt>
+          <dd>{caps?.whiteBalanceMode?.join(", ") || "Not reported"}</dd>
+          <dt>Torch</dt>
+          <dd>
+            {caps?.torch == null
+              ? "Not reported"
+              : caps.torch
+                ? "Available"
+                : "Unavailable"}
+          </dd>
+          <dt>Depth</dt>
+          <dd>
+            {depthRange
+              ? "Depth range reported"
+              : depthHint.test(t.label)
+                ? "Possible · name only"
+                : "No depth data exposed"}
+          </dd>
+          <dt>Time of flight (ToF)</dt>
+          <dd>
+            {/tof\b|time.of.flight/i.test(t.label)
+              ? "Name suggests ToF · unverified"
+              : "Unverified"}
+          </dd>
+        </dl>
+        <p>
+          {otherDepth.length > 0 &&
+            "Other possible depth inputs · " +
+              otherDepth.map((d) => d.label).join(", ") +
+              ". "}
+          Use the vendor SDK to confirm depth hardware. RGB body tracking works
+          independently.
+        </p>
+        <h3>Capture resolution</h3>
+        <div className="flags" aria-live="polite">
+          {modes.map((mode) => (
+            <button
+              key={mode.name}
+              disabled={busy || support[mode.name] !== "Verified"}
+              aria-pressed={matches(settings, mode)}
+              onClick={() => selectMode(mode)}
+            >
+              {mode.name}
+              <span>
+                {mode.width}×{mode.height}
+              </span>
+              <b>{support[mode.name] ?? (busy ? "Checking…" : "Unverified")}</b>
+            </button>
+          ))}
+        </div>
+        <p>
+          Verified sizes are browser outputs. The camera may crop or scale the
+          image.
+        </p>
+      </section>
       <section>
         <div className="feed">
           <div
@@ -704,30 +838,14 @@ function Camera({
         </div>
         <p>
           Compare the same printed text at fixed distance and light. Higher edge
-          contrast can also reflect noise. Focus modes ·{" "}
-          {caps?.focusMode?.join(", ") || "Unknown"}
-        </p>
-        <div className="flags">
-          {[720, 1080, 2160].map((h) => (
-            <button
-              key={h}
-              onClick={() =>
-                adjust({ width: { ideal: (h * 16) / 9 }, height: { ideal: h } })
-              }
-            >
-              {h === 2160 ? "4K" : h + "p"}
-            </button>
-          ))}
-        </div>
-        <p>
-          Requested resolution may differ from capture. Changing camera settings
-          clears height calibration.
+          contrast can also reflect noise.
         </p>
         {zoomRange && zoomRange.max > zoomRange.min ? (
           <label>
             Device zoom {zoom}×{" "}
             <input
               type="range"
+              disabled={busy}
               min={zoomRange.min}
               max={zoomRange.max}
               step={zoomRange.step || 0.1}
@@ -770,55 +888,7 @@ function Camera({
             {tracking ? "Stop tracking" : "Track body"}
           </button>
         </div>
-        {tracking && (
-          <>
-            <p>
-              {status} ·{" "}
-              {span ? "Full body visible" : "Show your face and both feet"}
-            </p>
-            <p>
-              Keep the camera level. Stand upright at a marked spot. Enter the
-              reference person’s height, calibrate, then change people at the
-              same mark.
-            </p>
-            <div className="line">
-              <label>
-                Height (cm){" "}
-                <input
-                  type="number"
-                  min="50"
-                  max="250"
-                  value={height}
-                  onChange={(e) => type(e.target.value)}
-                />
-              </label>
-              <button
-                disabled={!span || +height < 50 || +height > 250}
-                onClick={() => calibrate(+height / span)}
-              >
-                Calibrate
-              </button>
-            </div>
-            <h3>
-              Height estimate ·{" "}
-              {scale && span ? Math.round(scale * span) + " cm" : "—"}
-            </h3>
-            <p>
-              Approximate nose-to-heel image scale. Distance, posture and body
-              proportions affect accuracy.
-            </p>
-          </>
-        )}
-        <h3>Depth / ToF</h3>
-        <p>
-          {candidates.length
-            ? "Possible depth devices · " +
-              candidates.map((d) => d.label).join(", ")
-            : "No depth-labelled camera found."}{" "}
-          RGB pose tracking estimates joints. This browser test cannot verify a
-          ToF sensor or measure metric depth. Confirm with the manufacturer’s
-          SDK.
-        </p>
+        {tracking && <p>{status}</p>}
       </section>
     </>
   );
