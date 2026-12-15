@@ -54,3 +54,9 @@ export default example
 ```
 
 At z=0, x ranges from −4.5 to 4.5 and y from −8 to 8. Reserve the top for instructions and the center right edge for controls. For floor-based scenes, the shadow helper puts the ground at 97.5% of the display height. Use floorY(z) to align objects at other depths. Keep targets within reach and allow for perspective at positive z. Use seconds for animation. Keep idle motion subtle, wait for input to start scoring and support both backgrounds. The stage releases geometry and materials. Return dispose for other resources. Test touch, restart, inactivity, shadows and sustained frame rate on hardware before exhibition.
+
+### Free mirror setup
+
+Vercel and other root-domain hosts use `npm run build` and serve `dist`. Keep the production branch on `main`. For a second root-domain static host with no SPA rewrites, use `npm run build && node scripts/pages.mjs` to generate static entry points.
+
+GitHub Pages uses `npm run build:pages` for the repository path `/hologram-playground/`. In the repository's Pages settings, choose GitHub Actions as the publishing source and run Publish playground mirror. The workflow rebuilds from main on every push. Update the base in package.json if the repository is renamed. This is a test mirror, with no guarantee of mainland network reachability.
