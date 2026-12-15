@@ -3,7 +3,7 @@ export const defaults = {
   brightness: 100,
   shadow: 100,
   depth: true,
-  autoReturn: true,
+  autoReturn: false,
 };
 export type Settings = typeof defaults;
 export function saved() {

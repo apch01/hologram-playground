@@ -9,6 +9,9 @@ const server = await createServer({
   configFile: false,
 });
 try {
+  const { defaults, saved } = await server.ssrLoadModule("/src/settings.ts");
+  assert.equal(defaults.autoReturn, false);
+  assert.equal(saved().autoReturn, false);
   const { experiences, gallery, viewer } =
     await server.ssrLoadModule("/src/registry.ts");
   assert.equal(new Set(experiences.map((e) => e.id)).size, experiences.length);
