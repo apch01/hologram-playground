@@ -1,3 +1,4 @@
+import { siteUrl } from "./paths";
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -195,13 +196,13 @@ export function exhibit(
     dirty = true;
 
     const data = await download(
-      "/models/" + file + ".glb",
+      siteUrl("models/" + file + ".glb"),
       bytes,
       signal,
       report,
     );
     if (signal.aborted) return;
-    const gltf = await loader.parseAsync(data, "/models/");
+    const gltf = await loader.parseAsync(data, siteUrl("models/"));
     const asset = gltf.scene;
     if (signal.aborted || disposed || token !== version) {
       release(asset);

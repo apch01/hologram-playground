@@ -1,3 +1,4 @@
+import { siteUrl } from "./paths";
 import { useState, useRef, useEffect } from "react";
 import {
   House,
@@ -400,7 +401,11 @@ export default function Viewer({ home }: { home: () => void }) {
                   then double-tap to return. Tap once to restore hidden
                   controls.
                 </p>
-                <a href="/models/credits.txt" target="_blank" rel="noreferrer">
+                <a
+                  href={siteUrl("models/credits.txt")}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   Sources and licenses
                 </a>
               </>

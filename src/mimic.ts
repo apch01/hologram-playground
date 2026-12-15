@@ -1,3 +1,4 @@
+import { siteUrl } from "./paths";
 import { clamp } from "./studio";
 type Point = { x: number; y: number; visibility: number };
 export type MirrorState = {
@@ -84,10 +85,15 @@ export function track(
       const { FilesetResolver, PoseLandmarker } =
         await import("@mediapipe/tasks-vision");
       if (closed) return;
-      const vision = await FilesetResolver.forVisionTasks("/tracking/wasm");
+      const vision = await FilesetResolver.forVisionTasks(
+        siteUrl("tracking/wasm"),
+      );
       if (closed) return;
       const pose = await PoseLandmarker.createFromOptions(vision, {
-        baseOptions: { modelAssetPath: "/pose-lite.task", delegate: "CPU" },
+        baseOptions: {
+          modelAssetPath: siteUrl("pose-lite.task"),
+          delegate: "CPU",
+        },
         runningMode: "VIDEO",
         numPoses: 1,
         minPoseDetectionConfidence: 0.45,
@@ -145,7 +151,7 @@ export function track(
     ) {
       void useVideo();
     } else {
-      worker = new Worker("/pose-worker.js");
+      worker = new Worker(siteUrl("pose-worker.js"));
       worker.onerror = (e) => {
         e.preventDefault();
         void useVideo();
@@ -180,7 +186,7 @@ export async function listen(
   report: (s: string) => void,
   fail: () => void,
 ) {
-  await ctx.audioWorklet.addModule("/voice-processor.js");
+  await ctx.audioWorklet.addModule(siteUrl("voice-processor.js"));
   if (ctx.state === "closed" || !stream.active) return;
   const listener = new AudioWorkletNode(ctx, "listener");
   listener.onprocessorerror = fail;

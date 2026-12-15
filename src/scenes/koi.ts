@@ -1,3 +1,4 @@
+import { siteUrl } from "../paths";
 import { T, mesh, mat, ball, group, sin, cos, pi } from "../studio";
 
 // Texture registrations in the three rows of the dorsal albedo atlas.
@@ -8,7 +9,7 @@ const patterns = [
 ];
 const atlas = import.meta.env.SSR
   ? null
-  : await new T.TextureLoader().loadAsync("/koi.webp");
+  : await new T.TextureLoader().loadAsync(siteUrl("koi.webp"));
 if (atlas) {
   atlas.colorSpace = T.SRGBColorSpace;
   atlas.anisotropy = 4;

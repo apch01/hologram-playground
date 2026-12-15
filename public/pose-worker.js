@@ -4,9 +4,14 @@ async function load() {
   const { FilesetResolver, PoseLandmarker } =
     await import("./tracking/vision_bundle.mjs");
   detector = await PoseLandmarker.createFromOptions(
-    await FilesetResolver.forVisionTasks("/tracking/wasm"),
+    await FilesetResolver.forVisionTasks(
+      new URL("./tracking/wasm", self.location.href).href,
+    ),
     {
-      baseOptions: { modelAssetPath: "/pose-lite.task", delegate: "CPU" },
+      baseOptions: {
+        modelAssetPath: new URL("./pose-lite.task", self.location.href).href,
+        delegate: "CPU",
+      },
       runningMode: "VIDEO",
       numPoses: 1,
       minPoseDetectionConfidence: 0.45,

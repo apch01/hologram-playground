@@ -1,3 +1,4 @@
+import { siteUrl, currentRoute } from "./paths";
 import {
   lazy,
   Suspense,
@@ -22,7 +23,7 @@ import { experiences, gallery, viewer } from "./registry";
 const Viewer = lazy(() => import("./Viewer"));
 const Player = lazy(() => import("./Player"));
 function go(url: string) {
-  history.pushState({}, "", url);
+  history.pushState({}, "", siteUrl(url));
   window.dispatchEvent(new Event("popstate"));
   window.scrollTo(0, 0);
 }
@@ -56,7 +57,7 @@ function Gallery() {
       <header>
         <div className="wrap bar">
           <h1 className="brand">
-            <img src="/mark.svg" alt="" />
+            <img src={siteUrl("mark.svg")} alt="" />
             Hologram Playground
           </h1>
           <nav>
@@ -73,7 +74,7 @@ function Gallery() {
           {gallery.map(({ id, title, hint }, i) => (
             <a
               key={id}
-              href={"/poc/" + id}
+              href={siteUrl("poc/" + id)}
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey) {
                   e.preventDefault();
@@ -87,8 +88,7 @@ function Gallery() {
                 style={
                   id === viewer.id
                     ? {
-                        background:
-                          "center / contain no-repeat url(/models/world-cup.webp)",
+                        background: `center / contain no-repeat url(${siteUrl("models/world-cup.webp")})`,
                       }
                     : {
                         backgroundPosition:
@@ -122,7 +122,7 @@ class Failure extends Component<{ children: ReactNode }> {
       <div className="loading">
         Unable to load 3D. Check WebGL 2 and your connection.
         <nav>
-          <button onClick={() => location.assign("/")}>
+          <button onClick={() => location.assign(siteUrl("/"))}>
             <House /> Home
           </button>
           <button onClick={() => location.reload()}>
@@ -136,9 +136,9 @@ class Failure extends Component<{ children: ReactNode }> {
   }
 }
 function App() {
-  const [path, set] = useState(location.pathname);
+  const [path, set] = useState(currentRoute);
   useEffect(() => {
-    const sync = () => set(location.pathname);
+    const sync = () => set(currentRoute());
     window.addEventListener("popstate", sync);
     return () => window.removeEventListener("popstate", sync);
   }, []);

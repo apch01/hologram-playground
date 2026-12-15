@@ -1,3 +1,4 @@
+import { siteUrl } from "./paths";
 export const backgrounds = {
   white: "White",
   pond: "Koi Pond",
@@ -7,7 +8,9 @@ export const backgrounds = {
 };
 export type Background = keyof typeof backgrounds;
 export function backdrop(id: Background) {
-  return id === "black" || id === "white" ? null : "/water/" + id + ".webp";
+  return id === "black" || id === "white"
+    ? null
+    : siteUrl("water/" + id + ".webp");
 }
 export type WaterOptions = {
   background: Background;
