@@ -1,6 +1,6 @@
 import { siteUrl } from "./paths";
 import { clamp } from "./studio";
-type Point = { x: number; y: number; visibility: number };
+export type Point = { x: number; y: number; visibility: number };
 export type MirrorState = {
   pose: ReturnType<typeof readPose>;
   speaking: number;
@@ -56,6 +56,7 @@ export function track(
   state: MirrorState,
   report: (s: string) => void,
   fail: () => void,
+  landmarks?: (points: Point[] | null) => void,
 ) {
   let worker: Worker | undefined;
   let detector: import("@mediapipe/tasks-vision").PoseLandmarker | undefined;
@@ -65,6 +66,7 @@ export function track(
     fallback = false,
     previous = -1;
   function update(points: Point[] | null) {
+    landmarks?.(points);
     state.pose = readPose(points, video.videoWidth / video.videoHeight);
     report(state.pose ? "Mirroring you" : "Step back to show your shoulders");
   }

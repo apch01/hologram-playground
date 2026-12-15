@@ -2,7 +2,7 @@
 
 [Open the gallery](https://hologram-playground.vercel.app)
 
-A touch-first React and Three.js gallery for portrait Proto Luma installations. All scenes use a 9:16 perspective stage, including when letterboxed on desktop. All games work with touch alone. Pocket Robot also offers optional camera and microphone input. Media processing runs on the device.
+A touch-first React and Three.js gallery for 86-inch portrait touchscreen kiosks, including Proto Luma installations. Games use a 9:16 perspective stage, including when letterboxed on desktop. All games work with touch alone. Pocket Robot also offers optional camera and microphone input. Media processing runs on the device.
 
 ## Run
 
@@ -11,8 +11,18 @@ Use Node 22.12+ or 24, npm ci, then npm run dev. Run npm test for scene simulati
 ## Device setup
 
 1. Set the display to portrait (1080 × 1920 or 2160 × 3840). Open /settings (the old /calibration link still works). Check the reference sphere, shadows and depth markers on the actual unit. Compare white and black at the intended viewing distance. Brightness changes lighting on the subjects. Reset restores the defaults.
-2. Open / and select fullscreen. Choose a tile or open /poc/bubble-pop, /poc/aquarium, /poc/robot, /poc/gravity, /poc/tower or /poc/viewer directly. A touch screen or mouse is required to play.
+2. Open / and select fullscreen. Choose a tile or open /poc/bubble-pop, /poc/aquarium, /poc/robot, /poc/gravity, /poc/tower, /poc/viewer or /poc/diagnostics directly. A touch screen or mouse is required to play.
 3. Use the translucent controls at the middle of the right edge to return home, restart or enter fullscreen. Use Settings to control sound and auto-return for all scenes. Brightness and shadow both range from 0% to 180%. Sound defaults to on and starts after interaction. The setting persists across visits on this browser. With auto-return enabled, games warn after 55 idle seconds and scenes return to the gallery at 60 seconds. Disable auto-return to leave a scene running, including in kiosk mode. For a dedicated installation, append ?kiosk=1 to a scene URL and use the browser's kiosk mode. This hides navigation and restarts that scene after inactivity. Settings and high scores are local to this browser.
+
+
+## Kiosk Diagnostics
+
+Open [Vercel](https://hologram-playground.vercel.app/poc/diagnostics) or [GitHub Pages](https://apch01.github.io/hologram-playground/poc/diagnostics/) on the kiosk computer. Grant access when prompted and check the selected device. Capture requires HTTPS or localhost. Processing stays on the device. Switching panels, leaving, hiding the tab, resetting or 60 seconds without interaction stops capture even with auto-return disabled. Stop also clears temporary playback.
+
+- **Microphone** — Mark distances from the mic, such as 1, 2 and 4 metres. Enter one distance and run a test. Move into position in 5 seconds, stay quiet for 3 seconds, then repeat the same phrase at a steady volume for 5 seconds. Listen to the latest clip where playback is supported. Record the farthest distance at which the words remain clear. The dB difference compares speech-period energy including background against room noise. dBFS describes digital levels, not calibrated acoustic volume.
+- **Processing** — Keep room noise and distance constant and change one setting at a time. Compare room levels and speech clarity with noise suppression off and on. Repeat with echo cancellation while playing the same speaker audio, or with automatic gain while varying voice volume. Browser flags cannot confirm internal hardware processing.
+- **Camera** — Compare printed detail under fixed lighting and framing. Check actual resolution, preview frame rate, brightness and edge contrast. Noise can inflate edge contrast. Compare camera zoom where available with preview crop, which only enlarges the image.
+- **Tracking and height** — Enable body tracking and step back until your entire body is visible. Keep the camera level and fixed. Calibrate with a person of known height at a marked spot, then stand upright at that same spot to estimate another height. Recalibrate after camera changes. RGB joint positions and relative body proportions yield an approximate height. For metric depth or ToF verification, check the sensor depth stream with its vendor SDK.
 
 ## Scene details
 

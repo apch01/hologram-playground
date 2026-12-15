@@ -229,3 +229,34 @@ small {
     gap: 4px;
   }
 }
+.grid .lab-tile {
+  grid-column: 1/-1;
+  aspect-ratio: auto;
+  display: flex;
+  align-items: center;
+  gap: 3%;
+  padding: 1.6% 3%;
+  background: linear-gradient(110deg, #f0ebff, #f9faff);
+}
+.lab-tile .preview {
+  position: static;
+  transform: none;
+  width: 11%;
+  max-width: 80px;
+  height: auto;
+  background: url(/lab.svg) center/contain no-repeat !important;
+}
+.lab-tile .caption {
+  position: static;
+  flex: 1;
+}
+.lab-tile h2 {
+  font-size: clamp(16px, 4cqw, 26px);
+}
+.lab-tile small {
+  font-size: clamp(12px, 3cqw, 17px);
+}
+.lab-tile .caption span {
+  width: min(8cqw, 44px);
+  height: min(8cqw, 44px);
+}

@@ -13,6 +13,23 @@ try {
     await server.ssrLoadModule("/src/registry.ts");
   assert.equal(new Set(experiences.map((e) => e.id)).size, experiences.length);
   assert.ok(gallery.includes(viewer));
+  assert.ok(gallery.some(({ id }) => id === "diagnostics"));
+  const { levels, decibels, bodySpan, imageStats } =
+    await server.ssrLoadModule("/src/measure.ts");
+  const signal = levels(new Float32Array([0.5, -0.5]));
+  assert.deepEqual(signal, { power: 0.25, peak: 0.5 });
+  assert.equal(Math.round(decibels(signal.power)), -6);
+  assert.equal(decibels(0), -100);
+  assert.equal(imageStats(new Uint8ClampedArray(16).fill(255), 2).edge, "0.0");
+  const pose = Array.from({ length: 33 }, (_, i) => ({
+    x: 0.5,
+    y: i === 0 ? 0.12 : i >= 29 ? 0.92 : 0.5,
+    visibility: 1,
+  }));
+  assert.equal(bodySpan(pose), 0.8);
+  pose[29].visibility = 0;
+  assert.equal(bodySpan(pose), 0);
+  assert.equal(bodySpan([]), 0);
   assert.ok(!gallery.some(({ id }) => id === "garden"));
   const { collection } = await server.ssrLoadModule("/src/exhibit.ts");
   assert.deepEqual(

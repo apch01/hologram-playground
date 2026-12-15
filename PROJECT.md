@@ -2,7 +2,7 @@
 
 [GitHub repository](https://github.com/apch01/hologram-playground) · [Live gallery](https://hologram-playground.vercel.app/) · [Settings](https://hologram-playground.vercel.app/settings)
 
-The project began as hologram-POC, a collection of touch experiences for an 86-inch portrait Proto Luma. The white backdrop, restrained controls and low shadows help visitors see the subject as a physical object. [AGENTS.md](AGENTS.md) records design and engineering defaults for future work.
+The project began as hologram-POC, a collection of touch experiences for 86-inch portrait touchscreen kiosks, including Proto Luma and other displays. The white backdrop, restrained controls and low shadows help visitors see the subject as a physical object. [AGENTS.md](AGENTS.md) records design and engineering defaults for future work.
 
 ## Experiences
 
@@ -14,12 +14,13 @@ The project began as hologram-POC, a collection of touch experiences for an 86-i
 | `/poc/gravity` | Drag and toss objects. Toggle depth and keep scale and shadows consistent with Z movement. |
 | `/poc/tower` | Stack up to 15 blocks with increasing difficulty. |
 | `/poc/viewer` | Orbit by dragging, pinch or scroll to zoom, pan with two fingers and double-tap for detail. Keep XYZ lighting, adjustable soft shadows, custom colors, finishes, spin and Hide UI. Tap once to restore controls. |
+| `/poc/diagnostics` | Kiosk Diagnostics tests microphone pickup, browser processing, camera image quality, zoom, pose and calibrated height. See the [test procedure](README.md#kiosk-diagnostics). |
 
-Magic Garden was replaced by 3D Viewer. Settings replaced the Calibration label. The old `/calibration` route remains available. Settings persist in the current browser. Brightness and shadow sliders run from 0% to 180%. The default inactivity interval is 60 seconds. Append `?kiosk=1` to a scene URL for a dedicated display. With auto-return enabled, kiosk mode resets the experience in place. Turning it off still leaves the robot's media timeout active.
+Magic Garden was replaced by 3D Viewer. Settings replaced the Calibration label. The old `/calibration` route remains available. Settings persist in the current browser. Brightness and shadow sliders run from 0% to 180%. The default inactivity interval is 60 seconds. Append `?kiosk=1` to a scene URL for a dedicated display. With auto-return enabled, kiosk mode resets the experience in place. Turning it off still leaves media timeouts active in Pocket Robot and Kiosk Diagnostics.
 
 ## Where to make changes
 
-- React, TypeScript and Vite provide the shell. `src/main.tsx` handles the gallery and routing. `src/registry.ts` lists the games and separate viewer. `scripts/pages.mjs` generates direct entry points from the gallery.
+- React, TypeScript and Vite provide the shell. `src/main.tsx` handles the gallery and routing. `src/registry.ts` lists the games, viewer and diagnostics. `src/Diagnostics.tsx` manages media sessions and uses `src/measure.ts` for measurements and `src/mimic.ts` for shared pose tracking. `scripts/pages.mjs` generates direct entry points from the gallery.
 - `src/Player.tsx` runs shared React Three Fiber scenes. See `src/studio.ts` for the stage, `src/scenes/` for games and `src/physics.ts` for physics. The standard stage spans 9 × 16 units at Z = 0.
 - `src/settings.ts` and `src/sound.ts` handle local preferences and audio. `src/RobotPanel.tsx`, `src/mimic.ts` and the public workers manage media. Camera and microphone require HTTPS or localhost and browser permission.
 - `src/Viewer.tsx` provides the standalone viewer UI. `src/exhibit.ts` owns Three.js rendering and model metadata. `src/transfer.ts` estimates download time from available network information and observed transfers. GPU preparation adds time.
@@ -28,7 +29,7 @@ Magic Garden was replaced by 3D Viewer. Settings replaced the Calibration label.
 ## Hosting and operations
 
 - The public repository uses `main`. Vercel project `hologram-playground` serves the root build from `dist`. See `vercel.json` for deep links. Models in `public/models/` are tracked in Git and served as static files. The current implementation does not depend on Vercel Blob or Cloudflare R2.
-- A mainland China accessibility issue motivated a free test mirror. [Pages workflow](.github/workflows/pages.yml) builds for `/hologram-playground/` on main pushes or manual dispatch. GitHub Pages must be enabled with GitHub Actions as its source. At handover the Pages API returned 404, so publication is unconfirmed. Check [Actions](https://github.com/apch01/hologram-playground/actions) and [Pages settings](https://github.com/apch01/hologram-playground/settings/pages).
+- A mainland China accessibility issue motivated a free test mirror. [Pages workflow](.github/workflows/pages.yml) builds for `/hologram-playground/` on main pushes or manual dispatch. [GitHub Pages](https://apch01.github.io/hologram-playground/) uses GitHub Actions as its source. Verify mainland reachability from the intended network. Check [Actions](https://github.com/apch01/hologram-playground/actions) and [Pages settings](https://github.com/apch01/hologram-playground/settings/pages).
 - The anonymous Tencent EdgeOne preview was temporary. It is not a permanent Git-connected mirror. Verify access from the intended mainland network, including a full model download. A successful deployment elsewhere cannot establish mainland reachability.
 - Keep an eye on transfer use and per-file limits as the library grows. Persistent offline caching and external asset storage are potential improvements. Check current hosting terms before commercial exhibitions.
 

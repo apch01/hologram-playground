@@ -36,4 +36,9 @@ export const viewer = {
   title: "3D Viewer",
   hint: "Explore the World Cup Trophy in 3D",
 };
-export const gallery = [...experiences, viewer];
+export const diagnostics = {
+  id: "diagnostics",
+  title: "Kiosk Diagnostics",
+  hint: "Test microphone and camera",
+};
+export const gallery = [...experiences, viewer, diagnostics];
