@@ -14,6 +14,35 @@ try {
   assert.equal(new Set(experiences.map((e) => e.id)).size, experiences.length);
   assert.ok(gallery.includes(viewer));
   assert.ok(gallery.some(({ id }) => id === "diagnostics"));
+  const { handOverlay } = await server.ssrLoadModule("/src/handOverlay.ts");
+  const mockCanvas = {
+    clearRect() {},
+    beginPath() {},
+    lineTo() {},
+    arc() {},
+    fill() {},
+    stroke() {},
+  };
+  const hand = Array(21).fill({ x: 0.5, y: 0.5 });
+  const gesture = (categoryName, score = 0.92) => [{ categoryName, score }];
+  assert.equal(
+    handOverlay(mockCanvas, {
+      landmarks: [hand, hand],
+      gestures: [gesture("Open_Palm"), gesture("Closed_Fist")],
+    }),
+    "Open palm 92% · Closed fist 92%",
+  );
+  assert.equal(
+    handOverlay(mockCanvas, {
+      landmarks: [hand],
+      gestures: [gesture("Thumb_Up", 0.35)],
+    }),
+    "Hand detected",
+  );
+  assert.equal(
+    handOverlay(mockCanvas, { landmarks: [], gestures: [] }),
+    "Show one or two hands",
+  );
   const { levels, decibels, imageStats } =
     await server.ssrLoadModule("/src/measure.ts");
   const signal = levels(new Float32Array([0.5, -0.5]));

@@ -39,6 +39,6 @@ export const viewer = {
 export const diagnostics = {
   id: "diagnostics",
   title: "Kiosk Diagnostics",
-  hint: "Test microphone and camera",
+  hint: "Test mic, camera and screen",
 };
 export const gallery = [...experiences, viewer, diagnostics];

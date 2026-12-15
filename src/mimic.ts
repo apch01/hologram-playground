@@ -51,15 +51,42 @@ export function readPose(p: Point[] | null, aspect: number) {
   };
 }
 
+export type HandFrame = Pick<
+  import("@mediapipe/tasks-vision").GestureRecognizerResult,
+  "landmarks" | "gestures"
+>;
 export function track(
   video: HTMLVideoElement,
   state: MirrorState,
   report: (s: string) => void,
   fail: () => void,
   landmarks?: (points: Point[] | null) => void,
+  rotation = 0,
+  hands?: (result: HandFrame) => void,
 ) {
   let worker: Worker | undefined;
   let detector: import("@mediapipe/tasks-vision").PoseLandmarker | undefined;
+  let recognizer:
+    import("@mediapipe/tasks-vision").GestureRecognizer | undefined;
+  const rotated = rotation ? document.createElement("canvas") : null;
+  function frame() {
+    if (!rotated) return video;
+    // Bound the inference copy independently of the full-resolution preview.
+    const scale = Math.min(
+      1,
+      1280 / Math.max(video.videoWidth, video.videoHeight),
+    );
+    const w = Math.round(video.videoWidth * scale),
+      h = Math.round(video.videoHeight * scale);
+    const sideways = rotation % 180 !== 0;
+    rotated.width = sideways ? h : w;
+    rotated.height = sideways ? w : h;
+    const ctx = rotated.getContext("2d")!;
+    ctx.translate(rotated.width / 2, rotated.height / 2);
+    ctx.rotate((rotation * Math.PI) / 180);
+    ctx.drawImage(video, -w / 2, -h / 2, w, h);
+    return rotated;
+  }
   let timer = 0,
     watchdog = 0,
     closed = false,
@@ -84,13 +111,23 @@ export function track(
     stopWorker();
     previous = -1;
     try {
-      const { FilesetResolver, PoseLandmarker } =
+      const { FilesetResolver, PoseLandmarker, GestureRecognizer } =
         await import("@mediapipe/tasks-vision");
       if (closed) return;
       const vision = await FilesetResolver.forVisionTasks(
         siteUrl("tracking/wasm"),
       );
       if (closed) return;
+      if (hands) {
+        recognizer = await GestureRecognizer.createFromOptions(vision, {
+          baseOptions: { modelAssetPath: siteUrl("gestures.task") },
+          runningMode: "VIDEO",
+          numHands: 2,
+        });
+        if (closed) recognizer.close();
+        else void sample();
+        return;
+      }
       const pose = await PoseLandmarker.createFromOptions(vision, {
         baseOptions: {
           modelAssetPath: siteUrl("pose-lite.task"),
@@ -122,12 +159,15 @@ export function track(
       return;
     }
     previous = video.currentTime;
-    if (detector) {
+    if (detector || recognizer) {
       try {
-        update(
-          detector.detectForVideo(video, performance.now()).landmarks[0] ??
-            null,
-        );
+        if (recognizer && hands)
+          hands(recognizer.recognizeForVideo(frame(), performance.now()));
+        else if (detector)
+          update(
+            detector.detectForVideo(frame(), performance.now()).landmarks[0] ??
+              null,
+          );
         timer = window.setTimeout(sample, 90);
       } catch {
         fail();
@@ -135,7 +175,7 @@ export function track(
       return;
     }
     try {
-      const bitmap = await createImageBitmap(video);
+      const bitmap = await createImageBitmap(frame());
       if (!worker) {
         bitmap.close();
         return;
@@ -153,7 +193,7 @@ export function track(
     ) {
       void useVideo();
     } else {
-      worker = new Worker(siteUrl("pose-worker.js"));
+      worker = new Worker(siteUrl("pose-worker.js") + (hands ? "?hands" : ""));
       worker.onerror = (e) => {
         e.preventDefault();
         void useVideo();
@@ -165,7 +205,10 @@ export function track(
           void useVideo();
           return;
         }
-        if (!data.ready) update(data.points);
+        if (!data.ready) {
+          if (hands) hands(data);
+          else update(data.points);
+        }
         timer = window.setTimeout(sample, 45);
       };
       watchdog = window.setTimeout(useVideo, 20000);
@@ -177,6 +220,7 @@ export function track(
     closed = true;
     stopWorker();
     detector?.close();
+    recognizer?.close();
     state.pose = null;
   };
 }

@@ -8,6 +8,8 @@ import {
   RotateCcw,
   AudioLines,
   ScanLine,
+  Monitor,
+  RotateCw,
 } from "lucide-react";
 import { Fullscreen } from "./main";
 import {
@@ -20,6 +22,8 @@ import {
 } from "./capabilities";
 import { track, type Point } from "./mimic";
 import { levels, decibels, imageStats } from "./measure";
+import ScreenTest from "./ScreenTest";
+import { handOverlay } from "./handOverlay";
 import "./diagnostics.css";
 
 const flags = [
@@ -47,6 +51,7 @@ type Row = {
   device: string;
 };
 export default function Diagnostics({ home }: { home: () => void }) {
+  const [screen, showScreen] = useState(false);
   const [camera, tab] = useState(false),
     [stream, set] = useState<MediaStream>(),
     [devices, list] = useState<MediaDeviceInfo[]>([]),
@@ -138,6 +143,17 @@ export default function Diagnostics({ home }: { home: () => void }) {
     } else if (!stream && !waiting) void start();
     window.scrollTo(0, 0);
   }
+  function testScreen() {
+    stop();
+    window.scrollTo(0, 0);
+    showScreen(true);
+  }
+  if (screen)
+    return (
+      <main className="lab">
+        <ScreenTest close={() => showScreen(false)} />
+      </main>
+    );
   return (
     <main className="lab">
       <div className="bench">
@@ -156,8 +172,15 @@ export default function Diagnostics({ home }: { home: () => void }) {
               {name}
             </button>
           ))}
+          <button onClick={testScreen}>
+            <Monitor />
+            Screen
+          </button>
         </div>
         <div className="rail">
+          <button title="Test screen" onClick={testScreen}>
+            <Monitor />
+          </button>
           <button
             title={camera ? "Switch to microphone" : "Switch to camera"}
             onClick={() => selectPanel(!camera)}
@@ -233,7 +256,7 @@ export default function Diagnostics({ home }: { home: () => void }) {
           <p>
             {stream
               ? "Live until you stop, leave or hide this page."
-              : "Select a mode to start its device and check capabilities."}{" "}
+              : "Select Microphone or Camera to start capture, or Screen to test touch and pixels."}{" "}
             Processing stays on this device.
           </p>
         </section>
@@ -586,11 +609,15 @@ function Camera({
     [zoom, setZoom] = useState((settings as { zoom?: number }).zoom ?? 1),
     [crop, setCrop] = useState(1);
   const [stats, update] = useState({ fps: 0, light: 0, edge: "—" }),
-    [tracking, toggle] = useState(false),
+    [tracking, toggle] = useState<"body" | "hands" | null>(null),
+    [rotation, rotate] = useState(0),
     [status, report] = useState(""),
     [support, setSupport] = useState<Record<string, Support>>({}),
     [busy, lock] = useState(true),
     [error, warn] = useState("");
+  const aspect = (settings.width || 16) / (settings.height || 9);
+  const sideways = rotation % 180 !== 0;
+  const ratio = sideways ? 1 / aspect : aspect;
   const zoomRange = caps?.zoom;
   const depthHint = /depth|tof\b|realsense|kinect|time.of.flight/i;
   const otherDepth = devices.filter(
@@ -657,7 +684,9 @@ function Camera({
   }, []);
   useEffect(() => {
     if (!tracking) return;
-    report("Loading pose model…");
+    report(
+      tracking === "hands" ? "Loading hand model…" : "Loading pose model…",
+    );
     const c = overlay.current!.getContext("2d")!;
     function draw(p: Point[] | null) {
       c.clearRect(0, 0, 1000, 1000);
@@ -708,12 +737,14 @@ function Camera({
         report("Tracking unavailable");
       },
       draw,
+      rotation,
+      tracking === "hands" ? (data) => report(handOverlay(c, data)) : undefined,
     );
     return () => {
       stop();
       draw(null);
     };
-  }, [tracking]);
+  }, [tracking, rotation]);
   async function adjust(change: MediaTrackConstraints) {
     warn("");
     lock(true);
@@ -806,20 +837,66 @@ function Camera({
         </p>
       </section>
       <section>
+        <div className="line">
+          <h2>Preview · {rotation}°</h2>
+          <button
+            onClick={() => {
+              rotate((rotation + 90) % 360);
+              setCrop(1);
+            }}
+          >
+            <RotateCw />
+            Rotate 90°
+          </button>
+        </div>
         <div className="feed">
           <div
             style={{
-              width:
-                settings.width && settings.height
-                  ? `min(100%, ${(37 * settings.width) / settings.height}vh)`
-                  : "100%",
+              width: `min(100%, ${ratio * 62}dvh)`,
+              aspectRatio: ratio,
               transform: "scale(" + crop + ") scaleX(-1)",
             }}
           >
-            <video ref={video} autoPlay muted playsInline />
+            <video
+              ref={video}
+              autoPlay
+              muted
+              playsInline
+              style={{
+                width: sideways ? aspect * 100 + "%" : "100%",
+                height: sideways ? 100 / aspect + "%" : "100%",
+                transform: `translate(-50%,-50%) rotate(${rotation}deg)`,
+              }}
+            />
             <canvas width="1000" height="1000" ref={overlay} />
           </div>
+          {tracking && <output>{status}</output>}
         </div>
+        <div className="line">
+          <button
+            aria-pressed={tracking === "body"}
+            onClick={() => {
+              toggle(tracking === "body" ? null : "body");
+              setCrop(1);
+            }}
+          >
+            {tracking === "body" ? "Stop tracking" : "Track body"}
+          </button>
+          <button
+            aria-pressed={tracking === "hands"}
+            onClick={() => {
+              toggle(tracking === "hands" ? null : "hands");
+              setCrop(1);
+            }}
+          >
+            {tracking === "hands" ? "Stop hands" : "Track hands"}
+          </button>
+        </div>
+        <p>
+          {tracking === "hands"
+            ? "Try a closed fist, open palm, thumbs up or down, pointing up, victory or I love you. Show up to two hands."
+            : "Rotate for a sideways-mounted camera. At 1× crop the full frame stays visible."}
+        </p>
         <div className="metrics">
           <b>
             {settings.width}×{settings.height}
@@ -874,21 +951,6 @@ function Camera({
           />
         </label>
         {error && <p role="alert">{error}</p>}
-      </section>
-      <section>
-        <div className="line">
-          <h2>Body tracking</h2>
-          <button
-            aria-pressed={tracking}
-            onClick={() => {
-              toggle(!tracking);
-              setCrop(1);
-            }}
-          >
-            {tracking ? "Stop tracking" : "Track body"}
-          </button>
-        </div>
-        {tracking && <p>{status}</p>}
       </section>
     </>
   );
