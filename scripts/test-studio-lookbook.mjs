@@ -1,5 +1,13 @@
 import assert from "node:assert/strict";
 import sharp from "sharp";
+import wardrobe from "../lib/studio-wardrobe.json" with {type:"json"};
+for (const [name,rows] of [["clothes",3],["extras",2]]) {
+ const {width,height}=await sharp("public/wardrobe-"+name+".webp").metadata();
+ assert.equal(width*rows,height*4);
+}
+for (const [key,group] of Object.entries(wardrobe)){
+ for(const id of Object.keys(group.items)) assert.ok(buildLookbookPrompt({[key]:id}));
+}
 import qr from "qrcode";
 import portrait from "../api/portrait.js";
 import { buildLookbookPrompt } from "../lib/studio-lookbook.js";

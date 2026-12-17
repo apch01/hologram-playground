@@ -14,7 +14,14 @@ import { Fullscreen } from "./main";
 import { saved } from "./settings";
 import "./studio-photo.css";
 import "./studio-lookbook.css";
-import { Wardrobe, Lookbook, names, samplePath, type Category, type Pieces } from "./StudioLookbook";
+import {
+  Wardrobe,
+  Lookbook,
+  names,
+  Swatch,
+  type Category,
+  type Pieces,
+} from "./StudioLookbook";
 
 const endpoint =
   location.hostname === "apch01.github.io"
@@ -29,7 +36,9 @@ function activeSession() {
     return null;
   }
 }
-function access() { return activeSession()?.token || ""; }
+function access() {
+  return activeSession()?.token || "";
+}
 async function call(body: object, signal: AbortSignal, token = "") {
   const res = await fetch(endpoint, {
     method: "POST",
@@ -54,14 +63,20 @@ async function call(body: object, signal: AbortSignal, token = "") {
 async function preparePhoto(file: File) {
   if (!file.size || file.size > 30 * 1024 * 1024)
     throw Error("Choose a photo under 30 MB.");
-  if (file.type && (!file.type.startsWith("image/") || file.type === "image/svg+xml"))
+  if (
+    file.type &&
+    (!file.type.startsWith("image/") || file.type === "image/svg+xml")
+  )
     throw Error("Choose a photo, such as a JPG or PNG.");
   const url = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = url;
     await img.decode();
-    const scale = Math.min(1, 1536 / Math.max(img.naturalWidth, img.naturalHeight));
+    const scale = Math.min(
+      1,
+      1536 / Math.max(img.naturalWidth, img.naturalHeight),
+    );
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
     canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
@@ -252,8 +267,7 @@ export default function StyleStudio({ home }: { home: () => void }) {
     [pieces, pick] = useState<Pieces>({}),
     [category, browse] = useState<Category>("top"),
     [lastLook, remember] = useState<Pieces | null>(null),
-    [image, show] = useState(""),
-    [demo, setDemo] = useState(false);
+    [image, show] = useState("");
   const [open, unlock] = useState(false),
     [authorized, permit] = useState(() => !!access()),
     [busy, setBusy] = useState(false),
@@ -274,7 +288,6 @@ export default function StyleStudio({ home }: { home: () => void }) {
     setBusy(false);
     warn("");
     go("welcome");
-    setDemo(false);
     capture("");
     pick({});
     remember(null);
@@ -342,7 +355,11 @@ export default function StyleStudio({ home }: { home: () => void }) {
   }
   function uploadButton() {
     return (
-      <button type="button" disabled={uploading} onClick={() => fileInput.current?.click()}>
+      <button
+        type="button"
+        disabled={uploading}
+        onClick={() => fileInput.current?.click()}
+      >
         <ImageUp />
         {uploading ? "Opening photo…" : "Upload photo"}
       </button>
@@ -443,22 +460,20 @@ export default function StyleStudio({ home }: { home: () => void }) {
               ))}
             </div>
             <div className="photo-actions">
-              <button className="violet" disabled={uploading} onClick={startCamera}>
+              <button
+                className="violet"
+                disabled={uploading}
+                onClick={startCamera}
+              >
                 <Camera />
                 Take photo
               </button>
               {uploadButton()}
             </div>
-            <button onClick={() => {
-              reset();
-              setDemo(true);
-              show(samplePath);
-              remember({ top: "varsity", bottom: "cargo", shoes: "sneakers" });
-              go("done");
-            }}>Preview demo result</button>
             {uploadError && <p role="alert">{uploadError}</p>}
             <p>
-              Take or upload a full-length photo, then mix and match your outfit.
+              Take or upload a full-length photo, then mix and match your
+              outfit.
               <br />
               Your photo stays here until you choose Generate.
             </p>
@@ -476,9 +491,7 @@ export default function StyleStudio({ home }: { home: () => void }) {
             </button>
           </>
         )}
-        {stage === "camera" && (
-          <Booth onCapture={acceptPhoto} />
-        )}
+        {stage === "camera" && <Booth onCapture={acceptPhoto} />}
         {stage === "choose" && (
           <>
             <div className="review">
@@ -494,7 +507,10 @@ export default function StyleStudio({ home }: { home: () => void }) {
                 </div>
               </div>
             </div>
-            <Wardrobe category={category} pieces={pieces} onCategory={browse}
+            <Wardrobe
+              category={category}
+              pieces={pieces}
+              onCategory={browse}
               onPick={(key, id) => {
                 pick((current) => {
                   const next = { ...current };
@@ -505,8 +521,15 @@ export default function StyleStudio({ home }: { home: () => void }) {
                 warn("");
               }}
             />
-            {image && <button className="previous-look" onClick={() => go("done")}>View last lookbook</button>}
-            <p>Generate sends your photo to OpenRouter and Google for one lookbook and uses studio credit. Only submit your own photo.</p>
+            {image && (
+              <button className="previous-look" onClick={() => go("done")}>
+                View last lookbook
+              </button>
+            )}
+            <p>
+              Generate sends your photo to OpenRouter and Google for one
+              lookbook and uses studio credit. Only submit your own photo.
+            </p>
             {uploadError && <p role="alert">{uploadError}</p>}
             {!open && error && <p role="alert">{error}</p>}
             <button
@@ -520,8 +543,18 @@ export default function StyleStudio({ home }: { home: () => void }) {
           </>
         )}
         {stage === "done" && lastLook && (
-          <Lookbook key={image} image={image} pieces={lastLook} demo={demo}
-            onEdit={() => { go("choose"); warn(""); }} onReset={reset} />
+          <Lookbook
+            key={image}
+            image={image}
+            pieces={lastLook}
+            photo={photo}
+            onEdit={(category) => {
+              if (category) browse(category);
+              go("choose");
+              warn("");
+            }}
+            onReset={reset}
+          />
         )}
       </div>
       {stage !== "done" && (
@@ -589,10 +622,16 @@ export default function StyleStudio({ home }: { home: () => void }) {
             <div className="merge">
               <img src={photo} alt="Your pose" />
               <Sparkles />
-              <span className="merge-label">3 views</span>
+              <Swatch
+                id={Object.values(pieces).find((id) => id !== "none") || "none"}
+              />
             </div>
             <h2>Creating your look</h2>
-            <p>{names(pieces).map((item) => item.name).join(" · ")}</p>
+            <p>
+              {names(pieces)
+                .map((item) => item.name)
+                .join(" · ")}
+            </p>
             <progress aria-label="Waiting for the lookbook" />
 
             <p>Keep this screen open. Leaving may still use credit.</p>
