@@ -299,3 +299,202 @@
     margin-left: 9%;
   }
 }
+.look.seasonal {
+  background-image: url(/seasonal.png);
+}
+.fashion .collections {
+  display: flex;
+  padding: 0.25em;
+  border-radius: 3em;
+  background: #f3f1fa;
+  gap: 0.2em;
+}
+.collections button,
+.fashion .previous-look {
+  background: none;
+  border: none;
+  font-size: 0.88em;
+  min-height: 2.6em;
+}
+.collections [aria-pressed="true"] {
+  background: white;
+  color: #5330b9;
+  box-shadow: 0 2px 8px #34224f19;
+}
+.fashion .previous-look {
+  color: #5735ca;
+  text-decoration: underline;
+}
+.fashion .lookbook button {
+  position: relative;
+}
+.picked {
+  position: absolute;
+  right: 0.28em;
+  top: 0.28em;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #6542dd;
+  padding: 0.15em;
+  font-size: 0.84em;
+}
+.fashion .compare-photo,
+.compare-photo img,
+.fashion .compare-photo input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+}
+.compare-photo img {
+  object-fit: contain;
+  pointer-events: none;
+}
+.fashion .compare-photo input {
+  opacity: 0;
+  touch-action: none;
+  cursor: ew-resize;
+  appearance: none;
+}
+.compare-photo input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 100%;
+}
+.compare-photo input::-moz-range-thumb {
+  width: 1px;
+  height: 100%;
+  border: none;
+}
+.compare-photo:focus-within .divider span {
+  outline: 3px solid white;
+}
+.compare-labels {
+  position: absolute;
+  top: 4%;
+  left: 5%;
+  right: 5%;
+  display: flex;
+  justify-content: space-between;
+}
+.compare-labels span {
+  color: white;
+  background: #17112bbf;
+  border-radius: 2em;
+  padding: 0.4em 1em;
+  font-weight: 700;
+}
+.divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  transform: translateX(-50%);
+  background: white;
+  box-shadow: 0 0 0.35em #26194288;
+}
+.divider span {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 100%;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #6542dd;
+  width: 3.6em;
+  height: 3.6em;
+  box-shadow: 0 0.2em 0.8em #26194233;
+}
+.result-controls {
+  position: absolute;
+  display: flex;
+  gap: 0.35em;
+  bottom: 12%;
+  padding: 0.45em;
+  border-radius: 4em;
+  background: #ffffffeb;
+  box-shadow: 0 0.5em 2em #30205128;
+}
+.fashion .result-controls button {
+  font-size: 0.85em;
+  padding: 0.6em 0.85em;
+}
+.fitting {
+  overflow: hidden;
+  background: #211832;
+}
+.fitting .backdrop {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(18px) brightness(0.58);
+  transform: scale(1.15);
+}
+.fitting::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 3px;
+  background: #f2eeff;
+  box-shadow: 0 0 1em 0.45em #ac85ff;
+  animation: sweep 3s ease-in-out infinite alternate;
+}
+.fitting [role="status"] {
+  z-index: 2;
+}
+.fitting progress {
+  width: 85%;
+  height: 0.65em;
+  accent-color: #6542dd;
+}
+.merge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: -4em auto 1.6em;
+}
+.merge img,
+.merge .look {
+  height: 7.5em;
+  width: 6.2em;
+  object-fit: cover;
+  border-radius: 1em;
+  box-shadow: 0 0.4em 1.3em #110a2738;
+  border: 0.25em solid white;
+  transform: rotate(-9deg);
+}
+.merge .look {
+  width: 7.5em;
+  transform: rotate(9deg);
+}
+.fashion .merge svg {
+  box-sizing: content-box;
+  padding: 0.7em;
+  background: #6542dd;
+  border-radius: 100%;
+  color: white;
+  margin: 0 -0.5em;
+  z-index: 1;
+  animation: pulse 1s infinite alternate;
+}
+@keyframes sweep {
+  to {
+    top: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fitting::before,
+  .fashion .merge svg {
+    animation: none;
+  }
+}

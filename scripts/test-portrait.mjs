@@ -70,4 +70,8 @@ assert.equal(result.headers["Content-Type"], "image/jpeg");
 assert.equal(result.headers["Cache-Control"], "private, no-store");
 assert.equal(result.data.toString("base64"), image.split(",")[1]);
 assert.equal(calls, 1);
+for (const outfit of ["tartan", "gold", "ruby", "winter", "ivory", "denim"]) {
+  assert.equal((await send({ ...request, outfit }, token)).code, 200);
+}
+assert.equal(calls, 7);
 console.log("Style Studio access and simulated image delivery passed");
