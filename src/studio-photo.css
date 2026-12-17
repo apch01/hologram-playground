@@ -79,26 +79,56 @@
 .studio-title p {
   font-size: 1.1em;
 }
-.look {
-  display: block;
-  background: white url(/outfits.png) 0 0/300% 200% no-repeat;
-  aspect-ratio: 1;
-}
-.runway {
+.style-example {
+  position: relative;
   width: 100%;
+  margin: 0;
+}
+.style-example img {
+  display: block;
+  margin: auto;
+  width: auto;
+  height: min(47dvh, 90vw);
+  object-fit: contain;
+}
+.style-example figcaption {
+  position: absolute;
+  inset: 0 13%;
   display: flex;
   align-items: center;
-  justify-content: center;
-  margin: 1em 0;
+  justify-content: space-between;
+  font-size: 0.83em;
+  font-weight: 750;
+  color: #605a71;
 }
-.runway .look {
-  width: 45%;
-  flex-shrink: 0;
-  mix-blend-mode: multiply;
+.style-example figcaption span {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
 }
-.runway .sample1 {
-  width: 63%;
-  margin: 0 -26%;
+.style-example figcaption span:last-child {
+  flex-direction: row-reverse;
+  color: #653ecc;
+}
+.style-example figcaption span:after {
+  content: "";
+  height: 1px;
+  width: 1.65em;
+  background: currentColor;
+  opacity: 0.4;
+}
+@media (max-aspect-ratio: 1/2) {
+  .style-example figcaption {
+    inset: 0 15%;
+  }
+  .style-example figcaption span:after {
+    display: none;
+  }
+}
+@media (max-height: 720px) {
+  .style-example img {
+    height: min(39dvh, 78vw);
+  }
 }
 .fashion .operator {
   border: none;
@@ -299,9 +329,6 @@
     margin-left: 9%;
   }
 }
-.look.seasonal {
-  background-image: url(/seasonal.png);
-}
 .fashion .collections {
   display: flex;
   padding: 0.25em;
@@ -340,39 +367,6 @@
   padding: 0.15em;
   font-size: 0.84em;
 }
-.fashion .compare-photo,
-.compare-photo img,
-.fashion .compare-photo input {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  margin: 0;
-}
-.compare-photo img {
-  object-fit: contain;
-  pointer-events: none;
-}
-.fashion .compare-photo input {
-  opacity: 0;
-  touch-action: none;
-  cursor: ew-resize;
-  appearance: none;
-}
-.compare-photo input::-webkit-slider-thumb {
-  appearance: none;
-  width: 1px;
-  height: 100%;
-}
-.compare-photo input::-moz-range-thumb {
-  width: 1px;
-  height: 100%;
-  border: none;
-}
-.compare-photo:focus-within .divider span {
-  outline: 3px solid white;
-}
 .compare-labels {
   position: absolute;
   top: 4%;
@@ -380,13 +374,6 @@
   right: 5%;
   display: flex;
   justify-content: space-between;
-}
-.compare-labels span {
-  color: white;
-  background: #17112bbf;
-  border-radius: 2em;
-  padding: 0.4em 1em;
-  font-weight: 700;
 }
 .divider {
   position: absolute;
@@ -396,20 +383,6 @@
   transform: translateX(-50%);
   background: white;
   box-shadow: 0 0 0.35em #26194288;
-}
-.divider span {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 100%;
-  display: grid;
-  place-items: center;
-  color: white;
-  background: #6542dd;
-  width: 3.6em;
-  height: 3.6em;
-  box-shadow: 0 0.2em 0.8em #26194233;
 }
 .result-controls {
   position: absolute;

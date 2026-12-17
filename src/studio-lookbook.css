@@ -140,7 +140,7 @@
   padding-bottom: 0.55em;
 }
 .fashion .piece-grid button {
-  flex: 0 0 calc((100% - .65rem) / 2);
+  flex: 0 0 calc((100% - 0.65rem) / 2);
   scroll-snap-align: start;
   touch-action: manipulation;
   user-select: none;
@@ -339,28 +339,47 @@
 .fashion .finish-look {
   justify-self: stretch;
 }
-.fashion .outfit-compare input {
+.compare-drag {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border: none;
-  margin: 0;
-  padding: 0;
-}
-.fashion .outfit-compare input {
-  appearance: none;
-  opacity: 0;
   touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
   cursor: ew-resize;
 }
-.outfit-compare .compare-labels {
-  font-size: 0.74em;
+.compare-drag:focus-visible {
+  outline: 3px solid #6542dd;
+  outline-offset: -4px;
 }
-.outfit-compare .divider span {
-  width: 2.7em;
-  height: 2.7em;
+.compare-drag > * {
+  pointer-events: none;
+}
+.compare-drag .slide-grip {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  width: max(40px, 2.7em);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #6542dd;
+  color: white;
+  box-shadow: 0 0.18em 0.65em #26194233;
+}
+.compare-labels {
+  pointer-events: none;
+}
+.fashion .compare-labels button {
+  pointer-events: auto;
+  font-size: 0.78em;
+  min-height: max(40px, 2.65em);
+  background: #231b39df;
+  color: #fff;
+  border: none;
+}
+.fashion .compare-labels button[aria-pressed="true"] {
+  background: #6542dd;
 }
 .fashion .save-sheet {
   max-height: 90dvh;
@@ -423,19 +442,6 @@
   .fashion .portrait.choose {
     width: min(80vw, max(480px, 62dvh));
   }
-}
-.outfit-compare input::-webkit-slider-thumb {
-  appearance: none;
-  width: 1px;
-  height: 100%;
-}
-.outfit-compare input::-moz-range-thumb {
-  width: 1px;
-  height: 100%;
-  border: none;
-}
-.outfit-compare:focus-within .divider span {
-  outline: 2px solid white;
 }
 @media (max-height: 760px) {
   .fashion .display-trigger,

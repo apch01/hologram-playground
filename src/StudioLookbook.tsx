@@ -1,5 +1,5 @@
 import { alignPair } from "./portraitAlignment";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState, useRef, type PointerEvent } from "react";
 import {
   Download,
   ArrowLeftRight,
@@ -342,6 +342,119 @@ function Save({
   );
 }
 
+function CompareControl({
+  split,
+  move,
+}: {
+  split: number;
+  move: (value: number) => void;
+}) {
+  const active = useRef<number | null>(null);
+  function position(event: PointerEvent<HTMLDivElement>) {
+    const rect = event.currentTarget.getBoundingClientRect();
+    const x = event.clientX - rect.left;
+    // Snap near the edge so a finger can reach both endpoints on a kiosk.
+    move(
+      x <= 18
+        ? 0
+        : x >= rect.width - 18
+          ? 100
+          : Math.round((x / rect.width) * 100),
+    );
+  }
+  function release() {
+    active.current = null;
+  }
+  return (
+    <>
+      <div
+        className="compare-drag"
+        role="slider"
+        tabIndex={0}
+        aria-label="Compare original and outfit"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={split}
+        aria-valuetext={
+          split === 100
+            ? "Full before"
+            : split === 0
+              ? "Full after"
+              : split + "% before"
+        }
+        onPointerDown={(e) => {
+          if (active.current !== null || e.button !== 0) return;
+          e.currentTarget.setPointerCapture(e.pointerId);
+          active.current = e.pointerId;
+          position(e);
+        }}
+        onPointerMove={(e) => {
+          if (active.current === e.pointerId) position(e);
+        }}
+        onPointerUp={(e) => {
+          if (active.current === e.pointerId) {
+            position(e);
+            release();
+          }
+        }}
+        onPointerCancel={(e) => {
+          if (active.current === e.pointerId) release();
+        }}
+        onLostPointerCapture={(e) => {
+          if (active.current === e.pointerId) release();
+        }}
+        onKeyDown={(e) => {
+          const values: Record<string, number> = {
+            Home: 0,
+            End: 100,
+            ArrowLeft: split - 1,
+            ArrowDown: split - 1,
+            ArrowRight: split + 1,
+            ArrowUp: split + 1,
+            PageUp: split + 10,
+            PageDown: split - 10,
+          };
+          if (!Object.hasOwn(values, e.key)) return;
+          e.preventDefault();
+          move(Math.max(0, Math.min(100, values[e.key])));
+        }}
+      >
+        <div
+          className="divider"
+          aria-hidden="true"
+          style={{ left: split + "%" }}
+        />
+        <span
+          className="slide-grip"
+          aria-hidden="true"
+          style={{ left: "clamp(1.65em, " + split + "%, 100% - 1.65em)" }}
+        >
+          <ArrowLeftRight />
+        </span>
+      </div>
+      <div className="compare-labels">
+        {[100, 0].map((endpoint) => {
+          const select = () => move(split === endpoint ? 50 : endpoint);
+          return (
+            <button
+              key={endpoint}
+              aria-pressed={split === endpoint}
+              onPointerUp={(e) => {
+                if (e.isPrimary && e.button === 0) select();
+              }}
+              onClick={(e) => {
+                if (e.detail === 0) select();
+              }}
+            >
+              {endpoint === 100 ? "Before" : "After"}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
 export function Lookbook({
   image,
   photo,
@@ -430,23 +543,7 @@ export function Lookbook({
                   />
                 </span>
               </div>
-              <div className="compare-labels">
-                <span>Before</span>
-                <span>After</span>
-              </div>
-              <div className="divider" style={{ left: split + "%" }}>
-                <span>
-                  <ArrowLeftRight />
-                </span>
-              </div>
-              <input
-                type="range"
-                min="0"
-                max="100"
-                aria-label="Compare original and outfit"
-                value={split}
-                onChange={(e) => move(+e.target.value)}
-              />
+              <CompareControl split={split} move={move} />
             </div>
           ) : (
             <button

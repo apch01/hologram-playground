@@ -11,6 +11,7 @@ import {
   RefreshCw,
 } from "lucide-react";
 import { Fullscreen } from "./main";
+import { siteUrl } from "./paths";
 import { saved } from "./settings";
 import "./studio-photo.css";
 import "./studio-lookbook.css";
@@ -447,18 +448,18 @@ export default function StyleStudio({ home }: { home: () => void }) {
               <h1>Style Studio</h1>
               <p>Your pose. Your style.</p>
             </div>
-            <div className="runway">
-              {[3, 1, 2].map((i, k) => (
-                <div
-                  key={i}
-                  className={"look sample" + k}
-                  style={{
-                    backgroundPosition:
-                      (i % 3) * 50 + "% " + Math.floor(i / 3) * 100 + "%",
-                  }}
-                />
-              ))}
-            </div>
+            <figure className="style-example">
+              <img
+                src={siteUrl("style-split.webp")}
+                alt="One person wearing a simple T-shirt and jeans on the left and a purple tailored suit on the right"
+                width="1024"
+                height="1536"
+              />
+              <figcaption aria-hidden="true">
+                <span>Before</span>
+                <span>After</span>
+              </figcaption>
+            </figure>
             <div className="photo-actions">
               <button
                 className="violet"
