@@ -68,14 +68,6 @@
   mix-blend-mode: multiply;
   pointer-events: none;
 }
-.clothes-sheet {
-  background-image: url(/wardrobe-clothes.webp);
-  background-size: 400% 300%;
-}
-.extra-sheet {
-  background-image: url(/wardrobe-extras.webp);
-  background-size: 400% 200%;
-}
 .empty-swatch {
   display: grid;
   place-items: center;
@@ -448,4 +440,49 @@
   .fashion .outfit-compare {
     height: min(39dvh, 95vw);
   }
+}
+
+.wardrobe-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: -0.38em;
+}
+.wardrobe-toolbar strong {
+  font-size: 0.95em;
+}
+.fashion .wardrobe-toolbar button {
+  color: #5934c0;
+  font-size: 0.85em;
+  flex-direction: row;
+  padding: 0.45em 0.8em;
+  background: #f4f0ff;
+  min-height: max(40px, 2.6em);
+  border-radius: 2em;
+}
+.browse-strip.expanded {
+  display: block;
+  min-width: 0;
+}
+.browse-strip.expanded > button {
+  display: none;
+}
+.expanded .piece-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.42em;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: min(33dvh, 20em);
+  scroll-snap-type: y proximity;
+}
+.fashion .expanded .piece-grid button {
+  min-height: 0;
+  padding: 0.55em 0.25em;
+  justify-content: flex-start;
+  font-size: 0.78em;
+}
+.expanded .piece-grid .swatch {
+  width: 70%;
 }

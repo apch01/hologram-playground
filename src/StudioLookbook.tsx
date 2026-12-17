@@ -4,6 +4,8 @@ import {
   Download,
   ArrowLeftRight,
   Check,
+  LayoutGrid,
+  GalleryHorizontal,
   ChevronLeft,
   ChevronRight,
   Expand,
@@ -15,6 +17,7 @@ import {
   X,
   Sparkles,
 } from "lucide-react";
+import sheets from "../lib/wardrobe-sheets.json";
 import catalog from "../lib/studio-wardrobe.json";
 import { siteUrl } from "./paths";
 
@@ -36,29 +39,32 @@ export const names = (pieces: Pieces) =>
       : [],
   );
 
-const clothing = [
-  "denim",
-  "varsity",
-  "nordic",
-  "blazer",
-  "hoodie",
-  "jeans",
-  "cargo",
-  "tailored",
-  "skirt",
-  "cap",
-  "beanie",
-  "bucket",
-];
-const extras = [
-  "sneakers",
-  "boots",
-  "loafers",
-  "high-tops",
-  "scarf",
-  "crossbody",
-  "belt",
-];
+// Coordinates are keyed by piece, independent of the carousel sort order.
+const tiles = new Map<
+  string,
+  {
+    backgroundImage: string;
+    backgroundSize: string;
+    backgroundPosition: string;
+  }
+>();
+for (const [sheet, rows] of Object.entries(sheets)) {
+  const cols = rows[0].length;
+  const backgroundImage =
+    'url("' + siteUrl("wardrobe-" + sheet + ".webp") + '")';
+  rows.forEach((row, y) =>
+    row.forEach((id, x) => {
+      if (id)
+        tiles.set(id, {
+          backgroundImage,
+          backgroundSize: cols * 100 + "% " + rows.length * 100 + "%",
+          backgroundPosition:
+            (x * 100) / (cols - 1) + "% " + (y * 100) / (rows.length - 1) + "%",
+        });
+    }),
+  );
+}
+
 const featured: Record<Category, string> = {
   top: "varsity",
   bottom: "jeans",
@@ -76,21 +82,7 @@ export function Swatch({ id }: { id?: string }) {
       </span>
     );
   }
-  const extra = extras.includes(id);
-  const index = (extra ? extras : clothing).indexOf(id);
-  return (
-    <span
-      className={"swatch " + (extra ? "extra-sheet" : "clothes-sheet")}
-      style={{
-        backgroundPosition:
-          ((index % 4) * 100) / 3 +
-          "% " +
-          Math.floor(index / 4) * (extra ? 100 : 50) +
-          "%",
-      }}
-      aria-hidden="true"
-    />
-  );
+  return <span className="swatch" style={tiles.get(id)} aria-hidden="true" />;
 }
 
 export function Wardrobe({
@@ -106,6 +98,16 @@ export function Wardrobe({
 }) {
   const selected = names(pieces);
   const strip = useRef<HTMLDivElement>(null);
+  const [grid, setGrid] = useState(false);
+  const ids = Object.keys(items(category));
+  const count = ids.filter((id) => id !== "none").length;
+  const labels = {
+    top: "tops",
+    bottom: "bottoms",
+    hat: "hats",
+    shoes: "pairs",
+    accessory: "accessories",
+  };
   const [edges, setEdges] = useState({ start: true, end: false });
   function measure() {
     const row = strip.current;
@@ -119,19 +121,20 @@ export function Wardrobe({
     const row = strip.current;
     if (row)
       row.scrollBy({
-        left: direction * (row.children[1] as HTMLElement).offsetLeft,
+        left: direction * 2 * (row.children[1] as HTMLElement).offsetLeft,
         behavior: "smooth",
       });
   }
   useEffect(() => {
     const row = strip.current!;
     const current = row.querySelector<HTMLElement>('[aria-pressed="true"]');
-    row.scrollLeft = current?.offsetLeft ?? 0;
+    row.scrollLeft = grid ? 0 : (current?.offsetLeft ?? 0);
+    row.scrollTop = grid ? (current?.offsetTop ?? 0) : 0;
     const observer = new ResizeObserver(measure);
     observer.observe(row);
     measure();
     return () => observer.disconnect();
-  }, [category]);
+  }, [category, grid]);
   return (
     <section className="wardrobe" aria-label="Mix-and-match wardrobe">
       <div
@@ -155,7 +158,16 @@ export function Wardrobe({
           </button>
         ))}
       </div>
-      <div className="browse-strip">
+      <div className="wardrobe-toolbar">
+        <strong>
+          {count} {labels[category]}
+        </strong>
+        <button onClick={() => setGrid(!grid)}>
+          {grid ? <GalleryHorizontal /> : <LayoutGrid />}
+          {grid ? "Carousel" : "View grid"}
+        </button>
+      </div>
+      <div className={grid ? "browse-strip expanded" : "browse-strip"}>
         <button
           disabled={edges.start}
           aria-label="Previous items"
@@ -170,7 +182,7 @@ export function Wardrobe({
           role="group"
           aria-label={catalog[category].label}
         >
-          {Object.keys(items(category)).map((id) => {
+          {ids.map((id) => {
             const active = pieces[category] === id;
             return (
               <button
@@ -197,7 +209,9 @@ export function Wardrobe({
           <ChevronRight />
         </button>
       </div>
-      <p className="strip-note">Swipe to browse. Tap again to deselect.</p>
+      <p className="strip-note">
+        {grid ? "Scroll to browse." : "Swipe to browse."} Tap again to deselect.
+      </p>
       <div className="outfit-summary">
         {selected.length ? (
           selected.map(({ key, name }) => (

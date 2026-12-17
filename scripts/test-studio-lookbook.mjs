@@ -1,13 +1,30 @@
 import assert from "node:assert/strict";
 import sharp from "sharp";
 import wardrobe from "../lib/studio-wardrobe.json" with {type:"json"};
-for (const [name,rows] of [["clothes",3],["extras",2]]) {
- const {width,height}=await sharp("public/wardrobe-"+name+".webp").metadata();
- assert.equal(width*rows,height*4);
+import sheets from "../lib/wardrobe-sheets.json" with {type:"json"};
+const counts={top:20,bottom:16,hat:12,shoes:16,accessory:12};
+const products=[];
+for(const [key,group] of Object.entries(wardrobe)){
+  const ids=Object.keys(group.items);
+  const pieces=ids.filter(id=>id!=="none");
+  assert.equal(pieces.length,counts[key]);
+  products.push(...pieces);
+  for(const id of ids) {
+    const prompt=buildLookbookPrompt({[key]:id});
+    assert.ok(prompt.includes(group.items[id][1]));
+  }
 }
-for (const [key,group] of Object.entries(wardrobe)){
- for(const id of Object.keys(group.items)) assert.ok(buildLookbookPrompt({[key]:id}));
+assert.equal(new Set(products).size,76);
+const illustrated=[];
+for(const [name,rows] of Object.entries(sheets)){
+  const {width,height}=await sharp("public/wardrobe-"+name+".webp").metadata();
+  const cols=rows[0].length;
+  assert.ok(rows.every(row=>row.length===cols));
+  assert.ok(Math.abs(width/cols-height/rows.length)<1);
+  illustrated.push(...rows.flat().filter(Boolean));
 }
+assert.deepEqual(illustrated.sort(),products.sort());
+console.log("Verified all 76 wardrobe thumbnails and prompt descriptions");
 import qr from "qrcode";
 import portrait from "../api/portrait.js";
 import { buildLookbookPrompt } from "../lib/studio-lookbook.js";

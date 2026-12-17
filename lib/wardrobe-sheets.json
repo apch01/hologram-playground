@@ -1,0 +1,36 @@
+{
+  "clothes": [
+    ["denim", "varsity", "nordic", "blazer"],
+    ["hoodie", "jeans", "cargo", "tailored"],
+    ["skirt", "cap", "beanie", "bucket"]
+  ],
+  "extras": [
+    ["sneakers", "boots", "loafers", "high-tops"],
+    ["scarf", "crossbody", "belt", null]
+  ],
+  "top": [
+    ["biker", "polo", "sailor", "linen"],
+    ["cherry", "bomber", "kimono", "rugby"],
+    ["puffer", "floral", "western", "track"]
+  ],
+  "bottom": [
+    ["flare", "pinstripe", "satin", "joggers"],
+    ["bermuda", "pleats", "leather", "culottes"],
+    ["cords", "denimskirt", "palazzo", "sport"]
+  ],
+  "hat": [
+    ["fedora", "beret", "straw"],
+    ["cowboy", "flatcap", "visor"],
+    ["trapper", "boater", "cloche"]
+  ],
+  "shoes": [
+    ["running", "oxford", "hiking", "flats"],
+    ["sandals", "pumps", "canvas", "laceboots"],
+    ["mules", "espadrilles", "cowboots", "platform"]
+  ],
+  "accessory": [
+    ["shades", "tote", "pearls", "bandana"],
+    ["watch", "satchel", "chain", "headphones"],
+    ["glasses", "turtleneck", "hawaiian", "waistcoat"]
+  ]
+}
