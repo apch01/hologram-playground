@@ -260,3 +260,10 @@ small {
   width: min(8cqw, 44px);
   height: min(8cqw, 44px);
 }
+.grid .fashion-tile {
+  background: linear-gradient(110deg, #fff, #f7efff);
+}
+.grid .fashion-tile .preview {
+  background: url(/outfits.png) 50% 0 /300% 200% no-repeat !important;
+  mix-blend-mode: multiply;
+}

@@ -18,8 +18,9 @@ import {
 } from "lucide-react";
 import "@fontsource-variable/manrope/index.css";
 import "./style.css";
-import { experiences, gallery, viewer, diagnostics } from "./registry";
+import { experiences, gallery, viewer, diagnostics, studio } from "./registry";
 
+const StyleStudio = lazy(() => import("./StyleStudio"));
 const Diagnostics = lazy(() => import("./Diagnostics"));
 const Viewer = lazy(() => import("./Viewer"));
 const Player = lazy(() => import("./Player"));
@@ -75,7 +76,13 @@ function Gallery() {
           {gallery.map(({ id, title, hint }, i) => (
             <a
               key={id}
-              className={id === diagnostics.id ? "lab-tile" : undefined}
+              className={
+                id === diagnostics.id
+                  ? "lab-tile"
+                  : id === studio.id
+                    ? "lab-tile fashion-tile"
+                    : undefined
+              }
               href={siteUrl("poc/" + id)}
               onClick={(e) => {
                 if (!e.ctrlKey && !e.metaKey) {
@@ -145,24 +152,30 @@ function App() {
     return () => window.removeEventListener("popstate", sync);
   }, []);
   const showSettings = path === "/settings" || path === "/calibration";
+  const fashion = path === "/poc/" + studio.id;
   const lab = path === "/poc/" + diagnostics.id;
   const showViewer = path === "/poc/" + viewer.id;
   const demo = experiences.find((d) => path === "/poc/" + d.id);
   useEffect(() => {
-    const title = lab
-      ? diagnostics.title
-      : showViewer
-        ? viewer.title
-        : (demo?.title ?? (showSettings ? "Settings" : ""));
+    const title = fashion
+      ? studio.title
+      : lab
+        ? diagnostics.title
+        : showViewer
+          ? viewer.title
+          : (demo?.title ?? (showSettings ? "Settings" : ""));
     document.title = title
       ? title + " · Hologram Playground"
       : "Hologram Playground";
   }, [path]);
-  if (!lab && !showViewer && !demo && !showSettings) return <Gallery />;
+  if (!fashion && !lab && !showViewer && !demo && !showSettings)
+    return <Gallery />;
   return (
     <Failure key={path}>
       <Suspense fallback={<div className="loading">Loading studio…</div>}>
-        {lab ? (
+        {fashion ? (
+          <StyleStudio home={() => go("/")} />
+        ) : lab ? (
           <Diagnostics home={() => go("/")} />
         ) : showViewer ? (
           <Viewer home={() => go("/")} />

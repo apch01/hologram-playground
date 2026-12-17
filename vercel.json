@@ -1,7 +1,21 @@
 {
   "rewrites": [
-    { "source": "/poc/:slug", "destination": "/index.html" },
-    { "source": "/settings", "destination": "/index.html" },
-    { "source": "/calibration", "destination": "/index.html" }
-  ]
+    {
+      "source": "/poc/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/settings",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/calibration",
+      "destination": "/index.html"
+    }
+  ],
+  "functions": {
+    "api/portrait.js": {
+      "maxDuration": 120
+    }
+  }
 }

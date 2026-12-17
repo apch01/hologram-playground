@@ -41,4 +41,9 @@ export const diagnostics = {
   title: "Kiosk Diagnostics",
   hint: "Test mic, camera and screen",
 };
-export const gallery = [...experiences, viewer, diagnostics];
+export const studio = {
+  id: "style-studio",
+  title: "Style Studio",
+  hint: "Pose and try a new look",
+};
+export const gallery = [...experiences, viewer, studio, diagnostics];

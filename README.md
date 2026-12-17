@@ -2,7 +2,7 @@
 
 [Open the gallery](https://hologram-playground.vercel.app)
 
-A touch-first React and Three.js gallery for 86-inch portrait touchscreen kiosks, including Proto Luma installations. Games use a 9:16 perspective stage, including when letterboxed on desktop. All games work with touch alone. Pocket Robot also offers optional camera and microphone input. Media processing runs on the device.
+A touch-first React and Three.js gallery for 86-inch portrait touchscreen kiosks, including Proto Luma installations. Games use a 9:16 perspective stage, including when letterboxed on desktop. All games work with touch alone. Pocket Robot also offers optional camera and microphone input. Robot and diagnostics processing runs on the device. Style Studio uses a remote service after confirmation.
 
 ## Run
 
@@ -11,9 +11,17 @@ Use Node 22.12+ or 24, npm ci, then npm run dev. Run npm test for scene simulati
 ## Device setup
 
 1. Set the display to portrait (1080 × 1920 or 2160 × 3840). Open /settings (the old /calibration link still works). Check the reference sphere, shadows and depth markers on the actual unit. Compare white and black at the intended viewing distance. Brightness changes lighting on the subjects. Reset restores the defaults.
-2. Open / and select fullscreen. Choose a tile or open /poc/bubble-pop, /poc/aquarium, /poc/robot, /poc/gravity, /poc/tower, /poc/viewer or /poc/diagnostics directly. A touch screen or mouse is required to play.
+2. Open / and select fullscreen. Choose a tile or open /poc/bubble-pop, /poc/aquarium, /poc/robot, /poc/gravity, /poc/tower, /poc/viewer, /poc/style-studio or /poc/diagnostics directly. A touch screen or mouse is required to play.
 3. Use the translucent controls at the middle of the right edge to return home, restart or enter fullscreen. Use Settings to control sound and auto-return for all scenes. Brightness and shadow both range from 0% to 180%. Sound defaults to on and starts after interaction. The setting persists across visits on this browser. Auto-return defaults to off. With auto-return enabled, games warn after 55 idle seconds and scenes return to the gallery at 60 seconds. Disable auto-return to leave a scene running, including in kiosk mode. For a dedicated installation, append ?kiosk=1 to a scene URL and use the browser's kiosk mode. This hides navigation and restarts that scene after inactivity. Settings and high scores are local to this browser.
 
+
+## Style Studio
+
+Open [Vercel](https://hologram-playground.vercel.app/poc/style-studio) or [Pages](https://apch01.github.io/hologram-playground/poc/style-studio/) and choose Operator unlock. Supply the private 12-digit code on each kiosk tab. The tab keeps a signed session for up to eight hours. Use Lock studio between events to remove the local session. Copied tokens remain valid until expiry or secret rotation. Use a managed kiosk browser and an OpenRouter key with its own spending limit. Each submitted generation may incur a charge even if interrupted.
+
+Start the camera, rotate for a sideways mount, stand within the outline and use the five-second countdown. Choose an outfit or retake. Generate sends one JPEG through Vercel to OpenRouter and Google Nano Banana 3. The outfit pictures illustrate the styles. The model receives a text description and results vary. Tap the finished portrait to reveal Next visitor. The app clears photos when hidden, reset or idle for two minutes (one minute with auto-return). The application does not persist visitor photos. External provider data policies apply.
+
+Configure `OPENROUTER_API_KEY` and `STUDIO_OPERATOR_CODE` as sensitive Vercel production variables and redeploy after changes. Keep both out of client code, build variables and GitHub. The Pages site requires network access to the Vercel API. Update the origin allowlist and client endpoint if domains change. Vite alone has no generation backend. The automated tests use a simulated provider and incur no generation charges.
 
 ## Kiosk Diagnostics
 
