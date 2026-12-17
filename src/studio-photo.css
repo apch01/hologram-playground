@@ -498,3 +498,23 @@
     animation: none;
   }
 }
+
+.photo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5em;
+  max-width: 92%;
+}
+.fashion .review-actions {
+  justify-content: flex-start;
+  max-width: 100%;
+}
+.review {
+  width: 86%;
+}
+.review img {
+  max-height: 6em;
+  flex-shrink: 0;
+  object-fit: contain;
+}

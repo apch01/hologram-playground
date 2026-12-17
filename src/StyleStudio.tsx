@@ -4,6 +4,7 @@ import {
   Check,
   ArrowLeftRight,
   House,
+  ImageUp,
   Lock,
   LockOpen,
   RotateCw,
@@ -105,6 +106,36 @@ async function call(body: object, signal: AbortSignal, token = "") {
     );
   }
   return res;
+}
+
+async function preparePhoto(file: File) {
+  if (!file.size || file.size > 30 * 1024 * 1024)
+    throw Error("Choose a photo under 30 MB.");
+  if (file.type && (!file.type.startsWith("image/") || file.type === "image/svg+xml"))
+    throw Error("Choose a photo, such as a JPG or PNG.");
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const scale = Math.min(1, 1536 / Math.max(img.naturalWidth, img.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+    const ctx = canvas.getContext("2d", { alpha: false });
+    if (!ctx || !img.naturalWidth || !img.naturalHeight)
+      throw Error("Photo could not be read.");
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    const jpeg = canvas.toDataURL("image/jpeg", 0.88);
+    if (jpeg.length <= 2600000) return jpeg;
+    const smaller = canvas.toDataURL("image/jpeg", 0.65);
+    if (smaller.length <= 2600000) return smaller;
+    throw Error("This photo is too detailed to upload. Try a smaller version.");
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 function Booth({ onCapture }: { onCapture: (photo: string) => void }) {
@@ -284,11 +315,18 @@ export default function StyleStudio({ home }: { home: () => void }) {
   const [open, unlock] = useState(false),
     [authorized, permit] = useState(() => !!access()),
     [busy, setBusy] = useState(false),
-    [error, warn] = useState("");
+    [error, warn] = useState(""),
+    [uploading, setUploading] = useState(false),
+    [uploadError, setUploadError] = useState("");
   const job = useRef<AbortController | null>(null),
-    last = useRef(Date.now());
+    last = useRef(Date.now()),
+    fileInput = useRef<HTMLInputElement>(null),
+    photoVersion = useRef(0);
   const kiosk = new URLSearchParams(location.search).get("kiosk") === "1";
   function reset() {
+    photoVersion.current++;
+    setUploading(false);
+    setUploadError("");
     job.current?.abort();
     job.current = null;
     setBusy(false);
@@ -321,11 +359,55 @@ export default function StyleStudio({ home }: { home: () => void }) {
     window.addEventListener("pagehide", reset);
     return () => {
       clearInterval(tick);
+      photoVersion.current++;
       job.current?.abort();
       document.removeEventListener("visibilitychange", leave);
       window.removeEventListener("pagehide", reset);
     };
   }, []);
+  function startCamera() {
+    reset();
+    go("camera");
+  }
+  function acceptPhoto(data: string) {
+    capture(data);
+    pick(-1);
+    remember(-1);
+    show("");
+    compare(false);
+    browse(0);
+    warn("");
+    setUploadError("");
+    last.current = Date.now();
+    go("choose");
+  }
+  async function readPhoto(file: File) {
+    const version = ++photoVersion.current;
+    setUploading(true);
+    setUploadError("");
+    last.current = Date.now();
+    try {
+      const data = await preparePhoto(file);
+      if (version === photoVersion.current) acceptPhoto(data);
+    } catch (e) {
+      if (version === photoVersion.current)
+        setUploadError(
+          e instanceof DOMException
+            ? "Could not read that photo. Try a JPG or PNG."
+            : (e as Error).message,
+        );
+    } finally {
+      if (version === photoVersion.current) setUploading(false);
+    }
+  }
+  function uploadButton() {
+    return (
+      <button type="button" disabled={uploading} onClick={() => fileInput.current?.click()}>
+        <ImageUp />
+        {uploading ? "Opening photo…" : "Upload photo"}
+      </button>
+    );
+  }
   async function run(code?: string) {
     if (job.current) return;
     const token = access();
@@ -390,6 +472,18 @@ export default function StyleStudio({ home }: { home: () => void }) {
       onKeyDownCapture={() => (last.current = Date.now())}
     >
       <div className={"portrait " + stage} inert={open || busy}>
+        <input
+          ref={fileInput}
+          type="file"
+          accept="image/*"
+          aria-label="Choose a photo to upload"
+          hidden
+          onChange={(e) => {
+            const file = e.currentTarget.files?.[0];
+            e.currentTarget.value = "";
+            if (file) void readPhoto(file);
+          }}
+        />
         {stage === "welcome" && (
           <>
             <div className="studio-title">
@@ -409,12 +503,16 @@ export default function StyleStudio({ home }: { home: () => void }) {
                 />
               ))}
             </div>
-            <button className="violet" onClick={() => go("camera")}>
-              <Camera />
-              Start camera
-            </button>
+            <div className="photo-actions">
+              <button className="violet" disabled={uploading} onClick={startCamera}>
+                <Camera />
+                Take photo
+              </button>
+              {uploadButton()}
+            </div>
+            {uploadError && <p role="alert">{uploadError}</p>}
             <p>
-              Take a full-length photo and choose an outfit.
+              Take or upload a full-length photo, then choose an outfit.
               <br />
               Your photo stays here until you choose Generate.
             </p>
@@ -433,12 +531,7 @@ export default function StyleStudio({ home }: { home: () => void }) {
           </>
         )}
         {stage === "camera" && (
-          <Booth
-            onCapture={(data) => {
-              capture(data);
-              go("choose");
-            }}
-          />
+          <Booth onCapture={acceptPhoto} />
         )}
         {stage === "choose" && (
           <>
@@ -446,19 +539,13 @@ export default function StyleStudio({ home }: { home: () => void }) {
               <img src={photo} alt="Your pose" />
               <div>
                 <h1>Choose a look</h1>
-                <button
-                  onClick={() => {
-                    warn("");
-                    capture("");
-                    show("");
-                    remember(-1);
-                    pick(-1);
-                    go("camera");
-                  }}
-                >
-                  <RefreshCw />
-                  Retake
-                </button>
+                <div className="photo-actions review-actions">
+                  <button disabled={uploading} onClick={startCamera}>
+                    <RefreshCw />
+                    Retake
+                  </button>
+                  {uploadButton()}
+                </div>
               </div>
             </div>
             <div className="collections" role="group" aria-label="Collections">
@@ -519,9 +606,10 @@ export default function StyleStudio({ home }: { home: () => void }) {
               portrait and uses studio credit. Only submit your own photo. Tap
               the result to compare.
             </p>
+            {uploadError && <p role="alert">{uploadError}</p>}
             {!open && error && <p role="alert">{error}</p>}
             <button
-              disabled={choice < 0 || choice === lastLook || busy}
+              disabled={choice < 0 || choice === lastLook || busy || uploading}
               className="violet"
               onClick={() => run()}
             >
