@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { alignPair } from "./portraitAlignment";
+import { useEffect, useState, useRef } from "react";
 import {
   Download,
   ArrowLeftRight,
@@ -104,6 +105,33 @@ export function Wardrobe({
   onPick: (c: Category, id?: string) => void;
 }) {
   const selected = names(pieces);
+  const strip = useRef<HTMLDivElement>(null);
+  const [edges, setEdges] = useState({ start: true, end: false });
+  function measure() {
+    const row = strip.current;
+    if (row)
+      setEdges({
+        start: row.scrollLeft < 2,
+        end: row.scrollLeft + row.clientWidth >= row.scrollWidth - 2,
+      });
+  }
+  function slide(direction: number) {
+    const row = strip.current;
+    if (row)
+      row.scrollBy({
+        left: direction * (row.children[1] as HTMLElement).offsetLeft,
+        behavior: "smooth",
+      });
+  }
+  useEffect(() => {
+    const row = strip.current!;
+    const current = row.querySelector<HTMLElement>('[aria-pressed="true"]');
+    row.scrollLeft = current?.offsetLeft ?? 0;
+    const observer = new ResizeObserver(measure);
+    observer.observe(row);
+    measure();
+    return () => observer.disconnect();
+  }, [category]);
   return (
     <section className="wardrobe" aria-label="Mix-and-match wardrobe">
       <div
@@ -127,30 +155,49 @@ export function Wardrobe({
           </button>
         ))}
       </div>
-      <div
-        className="piece-grid"
-        role="group"
-        aria-label={catalog[category].label}
-      >
-        {[...Object.keys(items(category)), ""].map((id) => {
-          const active = (pieces[category] || "") === id;
-          return (
-            <button
-              key={id}
-              aria-pressed={active}
-              onClick={() => onPick(category, id || undefined)}
-            >
-              <Swatch id={id} />
-              {id ? items(category)[id][0] : "Keep original"}
-              {active && (
-                <i aria-hidden="true">
-                  <Check />
-                </i>
-              )}
-            </button>
-          );
-        })}
+      <div className="browse-strip">
+        <button
+          disabled={edges.start}
+          aria-label="Previous items"
+          onClick={() => slide(-1)}
+        >
+          <ChevronLeft />
+        </button>
+        <div
+          ref={strip}
+          onScroll={measure}
+          className="piece-grid"
+          role="group"
+          aria-label={catalog[category].label}
+        >
+          {Object.keys(items(category)).map((id) => {
+            const active = pieces[category] === id;
+            return (
+              <button
+                key={id}
+                aria-pressed={active}
+                onClick={() => onPick(category, active ? undefined : id)}
+              >
+                <Swatch id={id} />
+                {items(category)[id][0]}
+                {active && (
+                  <i aria-hidden="true">
+                    <Check />
+                  </i>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          disabled={edges.end}
+          aria-label="Next items"
+          onClick={() => slide(1)}
+        >
+          <ChevronRight />
+        </button>
       </div>
+      <p className="strip-note">Swipe to browse. Tap again to deselect.</p>
       <div className="outfit-summary">
         {selected.length ? (
           selected.map(({ key, name }) => (
@@ -164,36 +211,71 @@ export function Wardrobe({
             </button>
           ))
         ) : (
-          <p>
-            Select pieces to change. Everything else stays as in your photo.
-          </p>
+          <p>Unselected pieces stay as in your photo.</p>
         )}
       </div>
     </section>
   );
 }
 
-const views = ["All views", "Front", "Side", "Back"];
-function Angle({ image, view }: { image: string; view: number }) {
+type Alignment = Awaited<ReturnType<typeof alignPair>>;
+function Front({ image, fit }: { image: string; fit?: Alignment }) {
   return (
-    <span
-      className={view ? "angle-frame" : "angle-frame wide"}
-      style={{ aspectRatio: view ? "16/27" : "16/9" }}
-    >
+    <span className="front-frame">
       <img
-        draggable={false}
         src={image}
-        alt={views[view]}
-        style={{
-          width: view ? "300%" : "100%",
-          marginLeft: view ? (1 - view) * 100 + "%" : 0,
-        }}
+        alt="Front portrait"
+        style={fit?.after}
+        draggable={false}
       />
     </span>
   );
 }
-
-function Save({ image, close }: { image: string; close: () => void }) {
+function Save({
+  image,
+  close,
+  fit,
+}: {
+  image: string;
+  close: () => void;
+  fit?: Alignment;
+}) {
+  const [download, setDownload] = useState("");
+  useEffect(() => {
+    // Save the same horizontal correction shown in the preview, without the UI.
+    const offset = parseFloat(fit?.after.left ?? "0") / 100;
+    if (Math.abs(offset) < 0.001) {
+      setDownload(image);
+      return;
+    }
+    let active = true,
+      url = "";
+    const source = new Image();
+    source.onload = () => {
+      if (!active) return;
+      const canvas = document.createElement("canvas");
+      canvas.width = source.naturalWidth;
+      canvas.height = source.naturalHeight;
+      const ctx = canvas.getContext("2d")!;
+      ctx.fillStyle = "white";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(source, Math.round(offset * canvas.width), 0);
+      canvas.toBlob(
+        (blob) => {
+          if (!active) return;
+          url = blob ? URL.createObjectURL(blob) : "";
+          setDownload(url || image);
+        },
+        "image/jpeg",
+        0.95,
+      );
+    };
+    source.src = image;
+    return () => {
+      active = false;
+      if (url) URL.revokeObjectURL(url);
+    };
+  }, [fit, image]);
   const [qr, setQr] = useState("");
   const [sample, expand] = useState(false);
   useEffect(() => {
@@ -228,12 +310,16 @@ function Save({ image, close }: { image: string; close: () => void }) {
           <X />
         </button>
         <h2>Save your lookbook</h2>
-        {!sample && <Angle image={image} view={0} />}
+        {!sample && <Front image={image} fit={fit} />}
         <p>
-          Save all three views as a JPEG on this device. The file stays on the
-          kiosk after you leave.
+          Save the front portrait as a JPEG on this device. The file stays on
+          the kiosk after you leave.
         </p>
-        <a href={image} download="style-studio-lookbook.jpg" className="violet">
+        <a
+          href={download || undefined}
+          download="style-studio-portrait.jpg"
+          className="violet"
+        >
           <Download />
           Download lookbook
         </a>
@@ -269,16 +355,28 @@ export function Lookbook({
   onEdit: (category?: Category) => void;
   onReset: () => void;
 }) {
-  const [view, setView] = useState(0),
+  const [fit, setFit] = useState<Alignment>(),
     [full, display] = useState(false),
     [compare, toggle] = useState(false),
     [split, move] = useState(50),
     [save, open] = useState(false);
   const selected = names(pieces);
-  const choose = (i: number) => {
-    toggle(false);
-    setView((i + 4) % 4);
-  };
+  useEffect(() => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    alignPair(photo, image, controller.signal)
+      .then((pair) => {
+        if (!controller.signal.aborted) setFit(pair);
+      })
+      .catch(() => {
+        /* Keep centered, uncropped originals if landmark detection is unavailable. */
+      })
+      .finally(() => clearTimeout(timeout));
+    return () => {
+      controller.abort();
+      clearTimeout(timeout);
+    };
+  }, [photo, image]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -297,7 +395,7 @@ export function Lookbook({
         onClick={() => display(false)}
         aria-label="Show lookbook controls"
       >
-        <Angle image={image} view={view} />
+        <Front image={image} fit={fit} />
       </button>
     );
   return (
@@ -315,27 +413,23 @@ export function Lookbook({
             Save
           </button>
         </header>
-        <div className="view-switch" role="group" aria-label="Lookbook angle">
-          {views.map((v, i) => (
-            <button
-              key={v}
-              aria-pressed={!compare && view === i}
-              onClick={() => choose(i)}
-            >
-              {v}
-            </button>
-          ))}
-        </div>
         <div className="look-stage">
           {compare ? (
             <div className="outfit-compare">
-              <Angle image={image} view={1} />
-              <img
-                className="before-image"
-                src={photo}
-                alt="Your original photo"
+              <Front image={image} fit={fit} />
+              <div
+                className="source-layer"
                 style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
-              />
+              >
+                <span className="front-frame">
+                  <img
+                    style={fit?.before}
+                    alt="Your original photo"
+                    src={photo}
+                    draggable={false}
+                  />
+                </span>
+              </div>
               <div className="compare-labels">
                 <span>Before</span>
                 <span>After</span>
@@ -355,46 +449,13 @@ export function Lookbook({
               />
             </div>
           ) : (
-            <>
-              <button
-                className="display-trigger"
-                aria-label="View without controls"
-                onClick={() => display(true)}
-              >
-                <Angle image={image} view={view} />
-              </button>
-              {view === 0 ? (
-                <div className="angle-labels">
-                  {views.slice(1).map((v, i) => (
-                    <button
-                      key={v}
-                      onClick={() => choose(i + 1)}
-                      aria-label={"Enlarge " + v}
-                    >
-                      {v}
-                      <Expand />
-                    </button>
-                  ))}
-                </div>
-              ) : (
-                <>
-                  <button
-                    className="prev-angle"
-                    aria-label="Previous angle"
-                    onClick={() => choose(view - 1)}
-                  >
-                    <ChevronLeft />
-                  </button>
-                  <button
-                    className="next-angle"
-                    aria-label="Next angle"
-                    onClick={() => choose(view + 1)}
-                  >
-                    <ChevronRight />
-                  </button>
-                </>
-              )}
-            </>
+            <button
+              className="display-trigger"
+              aria-label="View without controls"
+              onClick={() => display(true)}
+            >
+              <Front image={image} fit={fit} />
+            </button>
           )}
         </div>
         <div className="angle-tools">
@@ -410,9 +471,7 @@ export function Lookbook({
           </button>
           <button
             onClick={() => {
-              if (compare) {
-                choose(1);
-              }
+              toggle(false);
               display(true);
             }}
           >
@@ -420,7 +479,7 @@ export function Lookbook({
             Hide UI
           </button>
         </div>
-        <p>Side and back views are AI estimates.</p>
+
         <section className="look-details">
           <div>
             <h2>Outfit details</h2>
@@ -442,7 +501,7 @@ export function Lookbook({
           Next visitor <ArrowRight />
         </button>
       </section>
-      {save && <Save image={image} close={() => open(false)} />}
+      {save && <Save fit={fit} image={image} close={() => open(false)} />}
     </>
   );
 }

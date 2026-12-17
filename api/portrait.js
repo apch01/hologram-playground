@@ -129,9 +129,7 @@ export default async function portrait(req, res) {
         body: JSON.stringify({
           model: "google/gemini-nano-banana-3",
           modalities: ["image", "text"],
-          image_config: lookbook
-            ? { aspect_ratio: "16:9", image_size: "2K" }
-            : { aspect_ratio: "9:16", image_size: "1K" },
+          image_config: { aspect_ratio: "9:16", image_size: lookbook ? "2K" : "1K" },
           n: 1,
           messages: [
             {
@@ -172,9 +170,10 @@ export default async function portrait(req, res) {
     if (lookbook) {
       const editor = sharp(bytes, { limitInputPixels: 24_000_000 });
       const { width, height } = await editor.metadata();
-      if (!width || !height || width / height < 1.5 || width / height > 2.05)
-        return fail(502, "The image service did not return a landscape lookbook. No automatic retry was made.");
-      bytes = await editor.resize({ width: 2400, withoutEnlargement: true })
+      if (!width || !height || width >= height)
+        return fail(502, "The image service did not return a vertical portrait. No automatic retry was made.");
+      const units = Math.min(128, Math.ceil(Math.max(width / 9, height / 16)));
+      bytes = await editor.resize(9 * units, 16 * units, { fit: "contain", background: "#ffffff" })
         .flatten({ background: "#ffffff" }).jpeg({ quality: 90, mozjpeg: true }).toBuffer();
       mime = "image/jpeg";
     }

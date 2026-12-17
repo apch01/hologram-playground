@@ -1,5 +1,6 @@
 // Classic worker because MediaPipe uses importScripts to load its WASM runtime.
 let detector;
+const still = new URL(self.location.href).searchParams.has("still");
 const hands = new URL(self.location.href).searchParams.has("hands");
 async function load() {
   const { FilesetResolver, PoseLandmarker, GestureRecognizer } =
@@ -20,7 +21,7 @@ async function load() {
           modelAssetPath: new URL("./pose-lite.task", self.location.href).href,
           delegate: "CPU",
         },
-        runningMode: "VIDEO",
+        runningMode: still ? "IMAGE" : "VIDEO",
         numPoses: 1,
         minPoseDetectionConfidence: 0.45,
         minPosePresenceConfidence: 0.45,
@@ -38,7 +39,9 @@ self.onmessage = ({ data: { bitmap, timestamp } }) => {
       self.postMessage({ landmarks, gestures });
       return;
     }
-    const pose = detector.detectForVideo(bitmap, timestamp);
+    const pose = still
+      ? detector.detect(bitmap)
+      : detector.detectForVideo(bitmap, timestamp);
     self.postMessage({ points: pose.landmarks[0] ?? null });
   } catch {
     self.postMessage({ error: true });

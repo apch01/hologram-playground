@@ -1,18 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540" role="img" aria-labelledby="title">
-<title id="title">Style Studio demo lookbook: jacket and trousers, front, side and back</title>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 304 540" role="img" aria-labelledby="title">
+<title id="title">Style Studio demo lookbook: front portrait</title>
 <defs><linearGradient id="lavender" x2="1" y2="1"><stop stop-color="#f4eeff"/><stop offset="1" stop-color="#e2d4ff"/></linearGradient></defs>
-<rect width="960" height="540" fill="#171125"/>
-<text x="48" y="60" fill="#d8bcff" font-family="sans-serif" font-size="16" letter-spacing="4">STYLE STUDIO / SAMPLE</text>
+<rect width="304" height="540" fill="#171125"/>
+<text x="27" y="60" fill="#d8bcff" font-family="sans-serif" font-size="14" letter-spacing="4">STYLE STUDIO / SAMPLE</text>
 <text x="46" y="108" fill="#fff" font-family="sans-serif" font-weight="700" font-size="38">The fit check</text>
-<g fill="url(#lavender)"><rect x="48" y="134" width="272" height="335" rx="16"/><rect x="344" y="134" width="272" height="335" rx="16"/><rect x="640" y="134" width="272" height="335" rx="16"/></g>
-<g transform="translate(184 152)">
+<g fill="url(#lavender)"><rect x="16" y="134" width="272" height="335" rx="16"/></g>
+<g transform="translate(152 152)">
 <ellipse cy="285" rx="60" ry="9" fill="#211334" opacity=".14"/><path d="M-35 142 H35 L30 264 H5 L0 181 L-5 264 H-30Z" fill="#26233c"/><path d="M-30 257H-7V277H-42Q-44 272-30 257M7 257H30Q44 272 42 277H7Z" fill="#fff"/><circle cy="43" r="21" fill="#c77d64"/><path d="M-21 39Q-22 13 6 20Q22 23 22 40Z" fill="#271926"/><path d="M-15 66L-39 72L-54 151L-33 155L-28 111L-33 151H33L28 111L33 155L54 151L39 72L15 66L0 82Z" fill="#6542af"/><path d="M0 83V151M-27 113L-13 117M27 113L13 117" stroke="#d4b2ff" stroke-width="3" fill="none"/>
 </g>
-<g transform="translate(480 152)">
-<ellipse cy="285" rx="60" ry="9" fill="#211334" opacity=".14"/><path d="M-19 143H20L13 261H-9L-13 190Z" fill="#26233c"/><path d="M-9 257H14V277H-29Q-31 269-9 257" fill="#fff"/><path d="M17 45Q21 17 0 19Q-17 20-21 45L-26 49L-19 52Q-17 67-3 67Q14 65 17 45" fill="#c77d64"/><path d="M-22 42Q-18 11 9 21Q23 31 17 54L7 49L8 38Z" fill="#271926"/><path d="M-9 67L20 71L26 149H-22L-16 109Z" fill="#6542af"/><path d="M4 83L9 150" stroke="#d4b2ff" stroke-width="3"/>
-</g>
-<g transform="translate(776 152)">
-<ellipse cy="285" rx="60" ry="9" fill="#211334" opacity=".14"/><path d="M-35 142H35L30 264H5L0 181L-5 264H-30Z" fill="#26233c"/><path d="M-30 258H-7V276H-35ZM7 258H30L35 276H7Z" fill="#fff"/><circle cy="43" r="21" fill="#c77d64"/><path d="M-21 42Q-25 18 0 19Q25 18 21 42L15 55H-15Z" fill="#271926"/><path d="M-15 66L-39 72L-54 151L-33 155L-28 111L-33 151H33L28 111L33 155L54 151L39 72L15 66Z" fill="#6542af"/><path d="M-27 89Q0 97 27 89" stroke="#d4b2ff" stroke-width="3" fill="none"/>
-</g>
-<g fill="#ead9ff" text-anchor="middle" font-family="sans-serif" font-size="16" letter-spacing="3"><text x="184" y="503">FRONT</text><text x="480" y="503">SIDE</text><text x="776" y="503">BACK</text></g>
 </svg>

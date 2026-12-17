@@ -27,17 +27,18 @@ function response() {
     setHeader(k,v) { this.headers[k] = v; }, send(v) { this.data = v; },
     json(v) { this.data = v; }, end() {} };
 }
-const generated = await sharp({ create: { width: 960, height: 540, channels: 3, background: "white" } }).jpeg().toBuffer();
+const generated = await sharp({ create: { width: 540, height: 960, channels: 3, background: "white" } }).jpeg().toBuffer();
 let requests = 0;
 globalThis.fetch = async (url, options) => {
   requests++;
   const request = JSON.parse(options.body);
   assert.equal(url, "https://openrouter.ai/api/v1/chat/completions");
   assert.equal(request.n, 1);
-  assert.equal(request.image_config.aspect_ratio, "16:9");
+  assert.equal(request.image_config.aspect_ratio, "9:16");
   assert.equal(request.messages[0].content[1].image_url.url, image);
   const text = request.messages[0].content[0].text;
-  assert.match(text, /LEFT:[\s\S]+CENTER:[\s\S]+RIGHT:/);
+  assert.match(text, /front-facing 9:16 portrait/);
+  assert.doesNotMatch(text, /LEFT:|CENTER:|RIGHT:/);
   assert.match(text, /denim jacket/);
   assert.doesNotMatch(text, /CLIENT INSTRUCTION/);
   return Response.json({ choices:[{ message:{ images:[{image_url:{url:"data:image/jpeg;base64," + generated.toString("base64")}}] } }] });
@@ -58,6 +59,6 @@ for (const origin of ["https://hologram-playground.vercel.app", "https://apch01.
   assert.equal(res.code, 200);
   assert.equal(res.headers["Content-Type"], "image/jpeg");
   assert.equal(res.headers["X-Studio-Share"], undefined);
-  assert.equal((await sharp(res.data).metadata()).width, 960);
+  assert.equal((await sharp(res.data).metadata()).width, 540);
 }
 console.log("Style Studio: one request per lookbook, approved wardrobe choices, demo QR encoding and JPEG delivery passed");

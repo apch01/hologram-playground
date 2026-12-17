@@ -9,6 +9,25 @@ const server = await createServer({
   configFile: false,
 });
 try {
+  const { placement, torso } = await server.ssrLoadModule(
+    "/src/portraitAlignment.ts",
+  );
+  const source = { x: 0.32, eye: 0.2, ankle: 0.8 },
+    target = { x: 0.63, eye: 0.12, ankle: 0.91 };
+  for (const [pose, aspect] of [
+    [source, 0.8],
+    [target, 9 / 16],
+  ]) {
+    const fit = placement(pose, aspect, target);
+    const { left, width, top, height } = Object.fromEntries(
+      Object.entries(fit).map(([k, v]) => [k, parseFloat(v) / 100]),
+    );
+    assert.ok(Math.abs(left + width * pose.x - 0.5) < 1e-6);
+    assert.ok(Math.abs(top + height * pose.eye - target.eye) < 1e-6);
+    assert.ok(Math.abs(top + height * pose.ankle - target.ankle) < 1e-6);
+  }
+  assert.equal(torso(null), null);
+  assert.equal(placement(null, 9 / 16, null).left, "0%");
   const { defaults, saved } = await server.ssrLoadModule("/src/settings.ts");
   assert.equal(defaults.autoReturn, false);
   assert.equal(saved().autoReturn, false);

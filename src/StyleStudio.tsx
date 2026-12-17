@@ -445,7 +445,7 @@ export default function StyleStudio({ home }: { home: () => void }) {
             <div className="studio-title">
               <b>HOLOGRAM PLAYGROUND</b>
               <h1>Style Studio</h1>
-              <p>Build a look. See it from every angle.</p>
+              <p>Your pose. Your style.</p>
             </div>
             <div className="runway">
               {[3, 1, 2].map((i, k) => (
@@ -528,7 +528,7 @@ export default function StyleStudio({ home }: { home: () => void }) {
             )}
             <p>
               Generate sends your photo to OpenRouter and Google for one
-              lookbook and uses studio credit. Only submit your own photo.
+              portrait and uses studio credit. Only submit your own photo.
             </p>
             {uploadError && <p role="alert">{uploadError}</p>}
             {!open && error && <p role="alert">{error}</p>}

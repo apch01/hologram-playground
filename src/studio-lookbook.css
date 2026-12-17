@@ -34,8 +34,7 @@
   gap: 0.85em;
   width: 100%;
 }
-.wardrobe-tabs,
-.piece-grid {
+.wardrobe-tabs {
   display: grid;
   gap: 0.45em;
   grid-template-columns: repeat(5, minmax(0, 1fr));
@@ -109,9 +108,46 @@
 .wardrobe-tabs button i {
   font-size: 0.62em;
 }
+
+.wardrobe {
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+.browse-strip {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.38em;
+}
+.fashion .browse-strip > button {
+  min-height: 0;
+  width: max(34px, 2.5em);
+  aspect-ratio: 1;
+  padding: 0;
+}
+.fashion .browse-strip > button:disabled {
+  opacity: 0.27;
+}
 .piece-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.6em;
+  display: flex;
+  position: relative;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+  scrollbar-color: #c4b4f8 #f4f1fc;
+  gap: 0.65rem;
+  padding-bottom: 0.55em;
+}
+.fashion .piece-grid button {
+  flex: 0 0 calc((100% - .65rem) / 2);
+  scroll-snap-align: start;
+  touch-action: manipulation;
+  user-select: none;
+}
+.fashion .strip-note {
+  margin: 0;
+  font-size: 0.78em;
 }
 .fashion .piece-grid button {
   background: #faf9fc;
@@ -164,8 +200,6 @@
 .lookbook-result header,
 .look-details > div:first-child,
 .angle-tools,
-.angle-labels,
-.view-switch,
 .chosen-items {
   display: flex;
   align-items: center;
@@ -190,24 +224,6 @@
   padding: 0.7em 1.15em;
   font-size: 0.91em;
 }
-.view-switch {
-  padding: 0.27em;
-  background: #f3f1f9;
-  border-radius: 3em;
-}
-.fashion .view-switch button {
-  background: none;
-  border: none;
-  color: #665f7a;
-  font-size: 0.9em;
-  flex: 1;
-  padding: 0.4em 0.15em;
-}
-.fashion .view-switch button[aria-pressed="true"] {
-  background: #fff;
-  color: #5d35cf;
-  box-shadow: 0 2px 8px #31187915;
-}
 .look-stage {
   position: relative;
   background: white;
@@ -216,78 +232,58 @@
   border: 1px solid #e9e6f2;
   box-shadow: 0 0.4em 1.6em #381c7410;
 }
-.angle-frame {
+
+.front-frame {
+  position: relative;
   display: block;
-  overflow: hidden;
-  max-width: 100%;
-  margin: auto;
-  max-height: 42dvh;
-}
-.angle-frame img {
-  display: block;
+  aspect-ratio: 9/16;
   height: 100%;
-  max-width: none;
+  margin: auto;
+  background: white;
+  overflow: hidden;
+}
+.front-frame img {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
 }
 .fashion .display-trigger,
 .fashion .look-display {
-  padding: 0;
-  border: 0;
-  width: 100%;
-  border-radius: 0;
   display: block;
-}
-.fashion .display-trigger .angle-frame {
-  width: auto;
-  height: min(35dvh, 22em);
-}
-.fashion .display-trigger .angle-frame.wide {
-  height: auto;
+  background: white;
   width: 100%;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+}
+.fashion .display-trigger,
+.fashion .outfit-compare {
+  height: min(45dvh, 25em, 100vw);
+  position: relative;
 }
 .fashion .look-display {
   position: fixed;
   inset: 0;
-  z-index: 6;
   height: 100dvh;
-  background: white;
+  z-index: 6;
+  display: grid;
+  place-items: center;
 }
-.look-display .angle-frame {
-  max-height: 100dvh;
-  width: min(100vw, 59.26dvh);
+.look-display .front-frame {
+  height: min(100dvh, 177.777vw);
 }
-.look-display .angle-frame.wide {
-  width: min(100vw, 177.777dvh);
+.save-sheet .front-frame {
+  height: min(29dvh, 15em);
 }
-.angle-labels {
-  border-top: 1px solid #f0eef5;
-  background: #faf9fd;
-}
-.fashion .angle-labels button {
-  flex: 1;
-  border: none;
-  background: none;
-  color: #5b5175;
-  font-size: 0.79em;
-}
-.fashion .angle-labels svg {
-  width: 1em;
-  height: 1em;
-}
-.fashion .prev-angle,
-.fashion .next-angle {
+.source-layer {
   position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  padding: 0;
-  aspect-ratio: 1;
-  min-height: max(42px, 2.8em);
-  box-shadow: 0 3px 12px #35216014;
-}
-.prev-angle {
-  left: 4%;
-}
-.next-angle {
-  right: 4%;
+  inset: 0;
+  background: white;
 }
 .angle-tools {
   gap: 0.6em;
@@ -343,14 +339,6 @@
 .fashion .finish-look {
   justify-self: stretch;
 }
-.fashion .outfit-compare {
-  position: relative;
-  height: min(35dvh, 22em);
-  aspect-ratio: 16/27;
-  margin: auto;
-  overflow: hidden;
-}
-.outfit-compare .before-image,
 .fashion .outfit-compare input {
   position: absolute;
   inset: 0;
@@ -435,7 +423,23 @@
   .fashion .portrait.choose {
     width: min(80vw, max(480px, 62dvh));
   }
-  .fashion .look-display .angle-frame.wide {
-    width: min(100vw, 177.77dvh);
+}
+.outfit-compare input::-webkit-slider-thumb {
+  appearance: none;
+  width: 1px;
+  height: 100%;
+}
+.outfit-compare input::-moz-range-thumb {
+  width: 1px;
+  height: 100%;
+  border: none;
+}
+.outfit-compare:focus-within .divider span {
+  outline: 2px solid white;
+}
+@media (max-height: 760px) {
+  .fashion .display-trigger,
+  .fashion .outfit-compare {
+    height: min(39dvh, 95vw);
   }
 }
