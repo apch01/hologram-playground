@@ -74,4 +74,12 @@ for (const outfit of ["tartan", "gold", "ruby", "winter", "ivory", "denim"]) {
   assert.equal((await send({ ...request, outfit }, token)).code, 200);
 }
 assert.equal(calls, 7);
+// The operator PIN remains server-side; verify the shorter format and rotation.
+const updatedPin = "12345678";
+process.env.STUDIO_OPERATOR_CODE = updatedPin;
+assert.equal((await send(unlock)).code, 401);
+assert.equal((await send(request, token)).code, 401);
+assert.equal((await send({ ...unlock, code: updatedPin })).code, 200);
+assert.equal((await send({ ...unlock, code: updatedPin }, "", other)).code, 200);
+assert.equal(calls, 7);
 console.log("Style Studio access and simulated image delivery passed");

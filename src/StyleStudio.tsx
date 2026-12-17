@@ -609,10 +609,10 @@ export default function StyleStudio({ home }: { home: () => void }) {
             </p>
             <input
               aria-label="Operator code"
-              placeholder="12-digit code"
+              placeholder="8-digit PIN"
               type="password"
               required
-              pattern="[0-9]{12}"
+              pattern="[0-9]{8}|[0-9]{12}"
               maxLength={12}
               name="pass"
               inputMode="numeric"

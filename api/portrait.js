@@ -74,7 +74,7 @@ export default async function portrait(req, res) {
   if (req.method !== "POST") return fail(405, "Use POST.");
   const key = process.env.OPENROUTER_API_KEY,
     code = process.env.STUDIO_OPERATOR_CODE;
-  if (!key || !code || code.length < 12)
+  if (!key || !code || (code.length < 12 && !/^\d{8}$/.test(code)))
     return fail(503, "Studio is not configured.");
   const sign = (expiry) =>
     createHmac("sha256", key)
