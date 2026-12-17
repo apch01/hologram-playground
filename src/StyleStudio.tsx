@@ -1,8 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import {
   Camera,
-  Check,
-  ArrowLeftRight,
   House,
   ImageUp,
   Lock,
@@ -15,78 +13,23 @@ import {
 import { Fullscreen } from "./main";
 import { saved } from "./settings";
 import "./studio-photo.css";
+import "./studio-lookbook.css";
+import { Wardrobe, Lookbook, names, samplePath, type Category, type Pieces } from "./StudioLookbook";
 
 const endpoint =
   location.hostname === "apch01.github.io"
     ? "https://hologram-playground.vercel.app/api/portrait"
     : "/api/portrait";
-const looks = [
-  ["gala", "Midnight"],
-  ["emerald", "Emerald"],
-  ["orbit", "Orbit"],
-  ["varsity", "Varsity"],
-  ["festival", "Festival"],
-  ["city", "City walk"],
-  ["tartan", "Tartan"],
-  ["gold", "Champagne"],
-  ["ruby", "Ruby"],
-  ["winter", "Nordic"],
-  ["ivory", "Ivory"],
-  ["denim", "Denim"],
-];
-function Outfit({ index }: { index: number }) {
-  return (
-    <span
-      className={index >= 6 ? "look seasonal" : "look"}
-      style={{
-        backgroundPosition:
-          (index % 3) * 50 + "% " + (index % 6 >= 3 ? 100 : 0) + "%",
-      }}
-    />
-  );
-}
-
-function Comparison({ photo, image }: { photo: string; image: string }) {
-  const [split, move] = useState(50);
-  return (
-    <div className="compare-photo">
-      <img src={image} alt="Generated outfit" draggable={false} />
-      <img
-        src={photo}
-        alt="Original pose"
-        draggable={false}
-        style={{ clipPath: `inset(0 ${100 - split}% 0 0)` }}
-      />
-      <div className="compare-labels">
-        <span>Before</span>
-        <span>After</span>
-      </div>
-      <div className="divider" style={{ left: split + "%" }}>
-        <span>
-          <ArrowLeftRight />
-        </span>
-      </div>
-      <input
-        aria-label="Compare original and outfit"
-        type="range"
-        min="0"
-        max="100"
-        value={split}
-        onChange={(e) => move(+e.target.value)}
-        aria-valuetext={split + "% original"}
-      />
-    </div>
-  );
-}
 const slot = "style-studio.session";
-function access() {
+function activeSession() {
   try {
     const s = JSON.parse(sessionStorage.getItem(slot) || "null");
-    return s?.expires > Date.now() ? s.token : "";
+    return s?.expires > Date.now() && typeof s.token === "string" ? s : null;
   } catch {
-    return "";
+    return null;
   }
 }
+function access() { return activeSession()?.token || ""; }
 async function call(body: object, signal: AbortSignal, token = "") {
   const res = await fetch(endpoint, {
     method: "POST",
@@ -306,12 +249,11 @@ export default function StyleStudio({ home }: { home: () => void }) {
       "welcome",
     ),
     [photo, capture] = useState(""),
-    [choice, pick] = useState(-1),
-    [collection, browse] = useState(0),
-    [lastLook, remember] = useState(-1),
-    [comparing, compare] = useState(false),
+    [pieces, pick] = useState<Pieces>({}),
+    [category, browse] = useState<Category>("top"),
+    [lastLook, remember] = useState<Pieces | null>(null),
     [image, show] = useState(""),
-    [hide, focus] = useState(false);
+    [demo, setDemo] = useState(false);
   const [open, unlock] = useState(false),
     [authorized, permit] = useState(() => !!access()),
     [busy, setBusy] = useState(false),
@@ -332,18 +274,17 @@ export default function StyleStudio({ home }: { home: () => void }) {
     setBusy(false);
     warn("");
     go("welcome");
+    setDemo(false);
     capture("");
-    pick(-1);
-    remember(-1);
-    compare(false);
-    browse(0);
+    pick({});
+    remember(null);
+    browse("top");
     show("");
-    focus(false);
     unlock(false);
     last.current = Date.now();
   }
   useEffect(() => {
-    if (image) return () => URL.revokeObjectURL(image);
+    if (image.startsWith("blob:")) return () => URL.revokeObjectURL(image);
   }, [image]);
   useEffect(() => {
     const leave = () => {
@@ -371,11 +312,10 @@ export default function StyleStudio({ home }: { home: () => void }) {
   }
   function acceptPhoto(data: string) {
     capture(data);
-    pick(-1);
-    remember(-1);
+    pick({});
+    remember(null);
     show("");
-    compare(false);
-    browse(0);
+    browse("top");
     warn("");
     setUploadError("");
     last.current = Date.now();
@@ -432,7 +372,7 @@ export default function StyleStudio({ home }: { home: () => void }) {
         unlock(false);
       } else {
         const result = await call(
-          { image: photo, outfit: looks[choice][0] },
+          { image: photo, pieces },
           controller.signal,
           token,
         );
@@ -441,9 +381,8 @@ export default function StyleStudio({ home }: { home: () => void }) {
           throw Error("Portrait unavailable.");
         if (job.current !== controller) return;
         show(URL.createObjectURL(blob));
-        remember(choice);
+        remember(pieces);
         go("done");
-        focus(true);
       }
     } catch (e) {
       if (job.current === controller) {
@@ -489,7 +428,7 @@ export default function StyleStudio({ home }: { home: () => void }) {
             <div className="studio-title">
               <b>HOLOGRAM PLAYGROUND</b>
               <h1>Style Studio</h1>
-              <p>One pose. Twelve looks.</p>
+              <p>Build a look. See it from every angle.</p>
             </div>
             <div className="runway">
               {[3, 1, 2].map((i, k) => (
@@ -510,9 +449,16 @@ export default function StyleStudio({ home }: { home: () => void }) {
               </button>
               {uploadButton()}
             </div>
+            <button onClick={() => {
+              reset();
+              setDemo(true);
+              show(samplePath);
+              remember({ top: "varsity", bottom: "cargo", shoes: "sneakers" });
+              go("done");
+            }}>Preview demo result</button>
             {uploadError && <p role="alert">{uploadError}</p>}
             <p>
-              Take or upload a full-length photo, then choose an outfit.
+              Take or upload a full-length photo, then mix and match your outfit.
               <br />
               Your photo stays here until you choose Generate.
             </p>
@@ -538,7 +484,7 @@ export default function StyleStudio({ home }: { home: () => void }) {
             <div className="review">
               <img src={photo} alt="Your pose" />
               <div>
-                <h1>Choose a look</h1>
+                <h1>Build your look</h1>
                 <div className="photo-actions review-actions">
                   <button disabled={uploading} onClick={startCamera}>
                     <RefreshCw />
@@ -548,114 +494,37 @@ export default function StyleStudio({ home }: { home: () => void }) {
                 </div>
               </div>
             </div>
-            <div className="collections" role="group" aria-label="Collections">
-              {["Studio", "Seasonal", "Dresses"].map((label, index) => (
-                <button
-                  key={label}
-                  aria-pressed={collection === index}
-                  onClick={() => {
-                    if (collection !== index) {
-                      browse(index);
-                      pick(-1);
-                      warn("");
-                    }
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-            <div className="lookbook">
-              {looks.map(
-                ([key, name], i) =>
-                  (collection === 2
-                    ? [1, 6, 7, 8].includes(i)
-                    : Math.floor(i / 6) === collection) && (
-                    <button
-                      key={key}
-                      aria-pressed={choice === i}
-                      onClick={() => {
-                        pick(i);
-                        warn("");
-                      }}
-                    >
-                      <Outfit index={i} />
-                      {choice === i && (
-                        <i className="picked">
-                          <Check />
-                        </i>
-                      )}
-                      {name}
-                    </button>
-                  ),
-              )}
-            </div>
-            {image && (
-              <button
-                className="previous-look"
-                onClick={() => {
-                  go("done");
-                  focus(true);
-                }}
-              >
-                View last portrait · {looks[lastLook][1]}
-              </button>
-            )}
-            <p>
-              Generating sends your photo to OpenRouter and Google for one AI
-              portrait and uses studio credit. Only submit your own photo. Tap
-              the result to compare.
-            </p>
+            <Wardrobe category={category} pieces={pieces} onCategory={browse}
+              onPick={(key, id) => {
+                pick((current) => {
+                  const next = { ...current };
+                  if (id) next[key] = id;
+                  else delete next[key];
+                  return next;
+                });
+                warn("");
+              }}
+            />
+            {image && <button className="previous-look" onClick={() => go("done")}>View last lookbook</button>}
+            <p>Generate sends your photo to OpenRouter and Google for one lookbook and uses studio credit. Only submit your own photo.</p>
             {uploadError && <p role="alert">{uploadError}</p>}
             {!open && error && <p role="alert">{error}</p>}
             <button
-              disabled={choice < 0 || choice === lastLook || busy || uploading}
+              disabled={!Object.keys(pieces).length || busy || uploading}
               className="violet"
               onClick={() => run()}
             >
               <Sparkles />
-              {authorized ? "Generate portrait" : "Unlock to generate"}
+              {authorized ? "Generate lookbook" : "Unlock to generate"}
             </button>
           </>
         )}
-        {stage === "done" && (
-          <>
-            {comparing ? (
-              <Comparison image={image} photo={photo} />
-            ) : (
-              <button
-                className="final-shot"
-                aria-label="Toggle portrait controls"
-                onClick={() => focus(!hide)}
-              >
-                <img src={image} alt="Your AI outfit portrait" />
-              </button>
-            )}
-            {!hide && (
-              <div className="result-controls">
-                <button onClick={() => compare(!comparing)}>
-                  <ArrowLeftRight />
-                  {comparing ? "Done" : "Compare"}
-                </button>
-                <button
-                  onClick={() => {
-                    compare(false);
-                    pick(-1);
-                    go("choose");
-                    warn("");
-                  }}
-                >
-                  Try another
-                </button>
-                <button className="violet" onClick={reset}>
-                  Next visitor
-                </button>
-              </div>
-            )}
-          </>
+        {stage === "done" && lastLook && (
+          <Lookbook key={image} image={image} pieces={lastLook} demo={demo}
+            onEdit={() => { go("choose"); warn(""); }} onReset={reset} />
         )}
       </div>
-      {!hide && !comparing && (
+      {stage !== "done" && (
         <nav className="studio-nav" inert={open || busy}>
           {!kiosk && (
             <button title="Home" onClick={home}>
@@ -720,11 +589,11 @@ export default function StyleStudio({ home }: { home: () => void }) {
             <div className="merge">
               <img src={photo} alt="Your pose" />
               <Sparkles />
-              <Outfit index={choice} />
+              <span className="merge-label">3 views</span>
             </div>
             <h2>Creating your look</h2>
-            <p>{looks[choice][1]} · One portrait</p>
-            <progress aria-label="Waiting for the portrait" />
+            <p>{names(pieces).map((item) => item.name).join(" · ")}</p>
+            <progress aria-label="Waiting for the lookbook" />
 
             <p>Keep this screen open. Leaving may still use credit.</p>
             <button onClick={reset}>Clear and exit</button>

@@ -1,0 +1,33 @@
+{
+  "top": {"label":"Top","items":{
+    "denim":["Denim jacket","blue denim jacket layered over a plain white T-shirt"],
+    "varsity":["Varsity jacket","purple varsity jacket with cream sleeves over a white T-shirt"],
+    "nordic":["Nordic knit","cranberry-and-cream patterned knit crewneck sweater"],
+    "blazer":["Midnight blazer","tailored midnight-blue blazer with satin lapels over a white shirt"],
+    "hoodie":["Stone hoodie","oversized light stone pullover hoodie with the hood down"]
+  }},
+  "bottom": {"label":"Bottom","items":{
+    "jeans":["Straight jeans","straight-leg indigo jeans"],
+    "cargo":["Cargo trousers","black cargo trousers with flap pockets on both outer thighs"],
+    "tailored":["Pleated trousers","warm tan high-waisted pleated tailored trousers"],
+    "skirt":["Tartan skirt","red-and-green tartan knee-length pleated skirt"]
+  }},
+  "hat": {"label":"Hat","items":{
+    "cap":["Navy cap","a solid navy baseball cap with no branding"],
+    "beanie":["Ribbed beanie","a rust-orange ribbed knit beanie"],
+    "bucket":["Bucket hat","a sand-colored canvas bucket hat"],
+    "none":["No hat","no hat or headwear; keep the source hairstyle"]
+  }},
+  "shoes": {"label":"Shoes","items":{
+    "sneakers":["White sneakers","plain white low-top leather sneakers with white soles"],
+    "boots":["Chelsea boots","dark brown leather Chelsea ankle boots"],
+    "loafers":["Tan loafers","tan suede loafers with a slim dark sole"],
+    "high-tops":["Retro high-tops","black high-top sneakers with cream soles"]
+  }},
+  "accessory": {"label":"Accessories","items":{
+    "scarf":["Burgundy scarf","a burgundy wool scarf draped at the neck"],
+    "crossbody":["Crossbody bag","a small olive canvas crossbody bag, strap from the right shoulder to the left hip"],
+    "belt":["Black belt","a narrow black leather waist belt with a brushed silver buckle"],
+    "none":["No added accessories","no added accessories"]
+  }}
+}
